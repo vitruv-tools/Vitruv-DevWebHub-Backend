@@ -1,5 +1,6 @@
 package tools.vitruv.framework.remote.common.utils.json;
 
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
@@ -100,6 +101,42 @@ public class IdTransformation {
       return root;
     }
     return fileUri(vsumPath.resolve(relative));
+  }
+
+  /**
+   * Checks whether a resource URI received from a client stays inside this VSUM's storage folder.
+   *
+   * <p>Rejects URIs with backslashes or {@code ..} segments, URIs with a scheme other than {@code
+   * file}, and URIs that resolve (via {@link #toGlobal}) to a file outside the storage folder.
+   * Relative URIs that {@link #toGlobal} leaves unresolved (such as {@code temp}) are accepted
+   * because they never reach the disk.
+   *
+   * @param local The URI as sent by the client.
+   * @return {@code true} if the URI is safe to use for this VSUM.
+   */
+  public boolean isWithinVsum(URI local) {
+    if (local == null) {
+      return false;
+    }
+    if (local.toString().indexOf('\\') >= 0 || local.segmentsList().contains("..")) {
+      return false;
+    }
+    URI global = toGlobal(local);
+    if (global == null) {
+      return false;
+    }
+    if (global.isRelative()) {
+      return true;
+    }
+    if (!"file".equals(global.scheme())) {
+      return false;
+    }
+    try {
+      Path path = Path.of(global.toFileString()).toAbsolutePath().normalize();
+      return path.startsWith(vsumPath);
+    } catch (InvalidPathException e) {
+      return false;
+    }
   }
 
   private static URI fileUri(Path path) {

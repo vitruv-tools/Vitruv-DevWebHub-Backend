@@ -59,6 +59,45 @@ class IdTransformationTest {
   }
 
   @Test
+  void isWithinVsum_acceptsVsumRelativeAndKnownModelUris() {
+    IdTransformation transformation = new IdTransformation(storage);
+    URI misplacedKnownModel =
+        URI.createFileURI(
+            storage
+                .getRoot()
+                .resolve("elsewhere")
+                .resolve("example.model")
+                .toString()
+                .replace('\\', '/'));
+
+    assertThat(transformation.isWithinVsum(URI.createURI("/example.model"))).isTrue();
+    assertThat(transformation.isWithinVsum(URI.createURI("/sub/other.model"))).isTrue();
+    assertThat(transformation.isWithinVsum(URI.createURI(JsonFieldName.TEMP_VALUE))).isTrue();
+    assertThat(transformation.isWithinVsum(misplacedKnownModel)).isTrue();
+  }
+
+  @Test
+  void isWithinVsum_rejectsUrisEscapingTheVsumFolder() {
+    IdTransformation transformation = new IdTransformation(storage);
+    URI outside =
+        URI.createFileURI(
+            storage
+                .getRoot()
+                .resolve("outside")
+                .resolve("evil.jar")
+                .toString()
+                .replace('\\', '/'));
+
+    assertThat(transformation.isWithinVsum(URI.createURI("../evil.model"))).isFalse();
+    assertThat(transformation.isWithinVsum(URI.createURI("/a/../../evil.model"))).isFalse();
+    assertThat(transformation.isWithinVsum(URI.createURI("..\\evil.model"))).isFalse();
+    assertThat(transformation.isWithinVsum(outside)).isFalse();
+    assertThat(transformation.isWithinVsum(URI.createURI("http://example.org/evil.model")))
+        .isFalse();
+    assertThat(transformation.isWithinVsum(null)).isFalse();
+  }
+
+  @Test
   void toLocal_and_toGlobal_roundTrip() {
     IdTransformation transformation = new IdTransformation(storage);
     URI original =
