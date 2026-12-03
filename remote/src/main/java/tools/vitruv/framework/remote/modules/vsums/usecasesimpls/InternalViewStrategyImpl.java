@@ -2,6 +2,7 @@ package tools.vitruv.framework.remote.modules.vsums.usecasesimpls;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import java.io.IOException;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -10,6 +11,8 @@ import org.eclipse.emf.ecore.EObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
+import tools.vitruv.framework.remote.config.PropagationProperties;
+import tools.vitruv.framework.remote.modules.vsums.async.PropagationOrdering;
 import tools.vitruv.framework.remote.modules.vsums.model.manager.SelectorManager;
 import tools.vitruv.framework.remote.modules.vsums.model.manager.ViewManager;
 import tools.vitruv.framework.remote.modules.vsums.model.manager.VsumManager;
@@ -29,6 +32,8 @@ import tools.vitruv.framework.remote.modules.vsums.usecases.strategies.ViewUseCa
 @RequiredArgsConstructor
 public class InternalViewStrategyImpl implements ViewUseCasesStrategy {
   private final VsumManager vsumManager;
+  private final PropagationOrdering propagationOrdering;
+  private final PropagationProperties propagationProperties;
   private final ViewService viewService;
   private final SelectorManager selectorManager;
   private final ViewManager viewManager;
@@ -104,7 +109,13 @@ public class InternalViewStrategyImpl implements ViewUseCasesStrategy {
   @Override
   public String commitResourceSet(UUID viewId, String resourceSetBody) {
     val viewWrapper = getViewOrThrow(viewId);
-    val change = viewService.commitResourceSet(viewWrapper, resourceSetBody);
+    // Interim until Vitruv-Change#564: waits for earlier updates of the VSUM, at most the
+    // configured time, and is otherwise withdrawn with 409 VSUM_BUSY (joint spec 003 FR-020).
+    val change =
+        propagationOrdering.runWhenFree(
+            viewWrapper.vsumWrapper().info().getId(),
+            Duration.ofSeconds(propagationProperties.syncCommitWaitSeconds()),
+            () -> viewService.commitResourceSet(viewWrapper, resourceSetBody));
 
     if (change == null) {
       return "[]";

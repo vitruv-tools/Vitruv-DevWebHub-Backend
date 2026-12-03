@@ -44,3 +44,8 @@ app:
     vsum-provider-jar: vsum-provider.jar
     vsum-provider-lib-dir-name: lib
     vsum-storage-dir: ./src/test/resources/vsum-storage
+  propagation:
+    # Short, so tests of a busy VSUM (409 VSUM_BUSY) need not wait 30 s. Set here and not with
+    # @TestPropertySource: a second Spring context reloads the VSUM providers with a new class
+    # loader, which clashes with the classes already in the global EMF registry.
+    sync-commit-wait-seconds: 1

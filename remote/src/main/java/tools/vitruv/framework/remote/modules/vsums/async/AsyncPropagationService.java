@@ -1,8 +1,6 @@
 package tools.vitruv.framework.remote.modules.vsums.async;
 
 import java.util.UUID;
-import java.util.concurrent.Executor;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -13,8 +11,9 @@ import tools.vitruv.framework.remote.modules.vsums.model.wrapper.ViewWrapper;
 import tools.vitruv.framework.remote.modules.vsums.usecases.InconsistencyUseCases;
 
 /**
- * Starts change propagation for views asynchronously on the propagation executor and tracks
- * it in the {@link PropagationTaskRegistry}.
+ * Starts change propagation for views asynchronously and tracks it in the {@link
+ * PropagationTaskRegistry}. Updates of one VSUM run one at a time, in the order they arrive
+ * ({@link PropagationOrdering}; interim until Vitruv-Change#564, constitution III).
  */
 @Service
 public class AsyncPropagationService {
@@ -24,22 +23,22 @@ public class AsyncPropagationService {
   private final ViewService viewService;
   private final InconsistencyUseCases inconsistencyUseCases;
   private final VsumManager vsumManager;
-  private final Executor propagationExecutor;
+  private final PropagationOrdering propagationOrdering;
 
-  /** Creates the service with its collaborators and the executor that runs propagation tasks. */
+  /** Creates the service with its collaborators and the ordering that runs propagation tasks. */
   public AsyncPropagationService(
       PropagationTaskRegistry taskRegistry,
       ViewManager viewManager,
       ViewService viewService,
       InconsistencyUseCases inconsistencyUseCases,
       VsumManager vsumManager,
-      @Qualifier("propagationExecutor") Executor propagationExecutor) {
+      PropagationOrdering propagationOrdering) {
     this.taskRegistry = taskRegistry;
     this.viewManager = viewManager;
     this.viewService = viewService;
     this.inconsistencyUseCases = inconsistencyUseCases;
     this.vsumManager = vsumManager;
-    this.propagationExecutor = propagationExecutor;
+    this.propagationOrdering = propagationOrdering;
   }
 
   /**
@@ -73,7 +72,8 @@ public class AsyncPropagationService {
     UUID taskId = UUID.randomUUID();
     taskRegistry.register(taskId, viewId);
 
-    propagationExecutor.execute(() -> runPropagation(taskId, viewWrapper, encodedResourceSet));
+    propagationOrdering.submit(
+        vsumId, taskId, () -> runPropagation(taskId, viewWrapper, encodedResourceSet));
     return taskId;
   }
 
