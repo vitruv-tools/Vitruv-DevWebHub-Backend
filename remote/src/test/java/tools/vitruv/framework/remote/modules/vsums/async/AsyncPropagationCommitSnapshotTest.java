@@ -78,7 +78,12 @@ class AsyncPropagationCommitSnapshotTest {
     ExecutorService executor = Executors.newSingleThreadExecutor();
     AsyncPropagationService service =
         new AsyncPropagationService(
-            registry, viewManager, viewService, parkedUseCases, vsumManager, executor);
+            registry,
+            viewManager,
+            viewService,
+            parkedUseCases,
+            vsumManager,
+            new PerVsumSerialOrdering(executor));
     try {
       UUID taskId = service.startUpdate(viewId, submitted);
       assertThat(commitEntered.await(5, TimeUnit.SECONDS)).isTrue();
