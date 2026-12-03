@@ -50,3 +50,6 @@ app:
     max-pool-size: 4
     queue-capacity: 50
     task-ttl-hours: 24
+    # Longest time a synchronous commit (PUT /v1/views/{id}) waits for earlier updates of the same
+    # VSUM before it is withdrawn with 409 VSUM_BUSY (interim until Vitruv-Change#564).
+    sync-commit-wait-seconds: 30

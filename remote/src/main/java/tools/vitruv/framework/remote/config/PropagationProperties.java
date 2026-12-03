@@ -12,7 +12,11 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  */
 @ConfigurationProperties(prefix = "app.propagation")
 public record PropagationProperties(
-    int corePoolSize, int maxPoolSize, int queueCapacity, int taskTtlHours) {
+    int corePoolSize,
+    int maxPoolSize,
+    int queueCapacity,
+    int taskTtlHours,
+    int syncCommitWaitSeconds) {
   /** Replaces non-positive values with the defaults 2, 4, 50, and 24, respectively. */
   public PropagationProperties {
     if (corePoolSize <= 0) {
@@ -26,6 +30,9 @@ public record PropagationProperties(
     }
     if (taskTtlHours <= 0) {
       taskTtlHours = 24;
+    }
+    if (syncCommitWaitSeconds <= 0) {
+      syncCommitWaitSeconds = 30;
     }
   }
 }
