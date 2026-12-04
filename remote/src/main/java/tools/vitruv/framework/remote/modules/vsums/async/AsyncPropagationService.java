@@ -72,8 +72,14 @@ public class AsyncPropagationService {
     UUID taskId = UUID.randomUUID();
     taskRegistry.register(taskId, viewId);
 
-    propagationOrdering.submit(
-        vsumId, taskId, () -> runPropagation(taskId, viewWrapper, encodedResourceSet));
+    try {
+      propagationOrdering.submit(
+          vsumId, taskId, () -> runPropagation(taskId, viewWrapper, encodedResourceSet));
+    } catch (PropagationQueueFullException full) {
+      // Refused before it ran: no task status may stay behind as RUNNING.
+      taskRegistry.removeTask(taskId);
+      throw full;
+    }
     return taskId;
   }
 

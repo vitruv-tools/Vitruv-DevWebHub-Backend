@@ -11,9 +11,12 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,7 +37,7 @@ class PropagationOrderingTest {
   @BeforeEach
   void setUp() {
     executor = Executors.newFixedThreadPool(4);
-    ordering = new PerVsumSerialOrdering(executor);
+    ordering = new PerVsumSerialOrdering(executor, 50);
   }
 
   @AfterEach
@@ -189,6 +192,153 @@ class PropagationOrderingTest {
     ordering.submit(vsumId, UUID.randomUUID(), laterDone::countDown);
 
     assertThat(laterDone.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
+  }
+
+  @Test
+  void updatesBeyondTheCapacityAreRefusedAndAdmittedAgainAfterARelease() throws Exception {
+    PropagationOrdering limited = new PerVsumSerialOrdering(executor, 2);
+    UUID vsumId = UUID.randomUUID();
+    CountDownLatch releaseFirst = new CountDownLatch(1);
+    CountDownLatch firstStarted = new CountDownLatch(1);
+    CountDownLatch laterDone = new CountDownLatch(1);
+
+    limited.submit(
+        vsumId,
+        UUID.randomUUID(),
+        () -> {
+          firstStarted.countDown();
+          await(releaseFirst);
+        });
+    limited.submit(vsumId, UUID.randomUUID(), () -> {});
+    assertThat(firstStarted.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
+
+    // Two updates are admitted (one running, one waiting): a third one and a synchronous commit
+    // are refused, also for another VSUM.
+    assertThatThrownBy(() -> limited.submit(UUID.randomUUID(), UUID.randomUUID(), () -> {}))
+        .isInstanceOfSatisfying(
+            PropagationQueueFullException.class,
+            full -> {
+              assertThat(full.getStatusCode().value()).isEqualTo(503);
+              assertThat(full.getReason()).startsWith(PropagationQueueFullException.CODE);
+            });
+    assertThatThrownBy(() -> limited.runWhenFree(vsumId, Duration.ofSeconds(1), () -> "x"))
+        .isInstanceOf(PropagationQueueFullException.class);
+
+    releaseFirst.countDown();
+    org.awaitility.Awaitility.await()
+        .atMost(Duration.ofSeconds(WAIT_SECONDS))
+        .untilAsserted(
+            () -> {
+              CountDownLatch admitted = new CountDownLatch(1);
+              limited.submit(vsumId, UUID.randomUUID(), admitted::countDown);
+              assertThat(admitted.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
+            });
+    limited.submit(vsumId, UUID.randomUUID(), laterDone::countDown);
+    assertThat(laterDone.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
+  }
+
+  @Test
+  void theSuccessorOfASynchronousCommitNeverRunsOnTheCommitsThread() throws Exception {
+    // One worker and room for two more queued tasks: exactly the capacity of the ordering, with
+    // CallerRunsPolicy as in PropagationExecutorConfig.
+    ThreadPoolExecutor small =
+        new ThreadPoolExecutor(
+            1,
+            1,
+            0,
+            TimeUnit.MILLISECONDS,
+            new LinkedBlockingQueue<>(2),
+            new ThreadPoolExecutor.CallerRunsPolicy());
+    try {
+      PropagationOrdering limited = new PerVsumSerialOrdering(small, 3);
+      UUID vsumId = UUID.randomUUID();
+      CountDownLatch releaseOther = new CountDownLatch(1);
+      CountDownLatch otherStarted = new CountDownLatch(1);
+      AtomicReference<Thread> successorThread = new AtomicReference<>();
+      CountDownLatch successorDone = new CountDownLatch(1);
+
+      // Occupies the only worker thread.
+      limited.submit(
+          UUID.randomUUID(),
+          UUID.randomUUID(),
+          () -> {
+            otherStarted.countDown();
+            await(releaseOther);
+          });
+      assertThat(otherStarted.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
+
+      AtomicReference<Thread> commitThread = new AtomicReference<>();
+      CompletableFuture<String> commit =
+          CompletableFuture.supplyAsync(
+              () ->
+                  limited.runWhenFree(
+                      vsumId,
+                      Duration.ofSeconds(WAIT_SECONDS),
+                      () -> {
+                        commitThread.set(Thread.currentThread());
+                        limited.submit(
+                            vsumId,
+                            UUID.randomUUID(),
+                            () -> {
+                              successorThread.set(Thread.currentThread());
+                              successorDone.countDown();
+                            });
+                        return "committed";
+                      }));
+
+      assertThat(commit.get(WAIT_SECONDS, TimeUnit.SECONDS)).isEqualTo("committed");
+      releaseOther.countDown();
+      assertThat(successorDone.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
+      assertThat(successorThread.get()).isNotSameAs(commitThread.get());
+    } finally {
+      small.shutdownNow();
+    }
+  }
+
+  @Test
+  void anInterruptedCommitNeverLeavesItsSuccessorStuck() throws Exception {
+    // Copilot review of PR #45: if the predecessor finishes just before the interrupted commit
+    // gets the lock back, the commit is already the head and must hand over. The race is
+    // repeated, so both orders of events occur.
+    for (int round = 0; round < 100; round++) {
+      UUID vsumId = UUID.randomUUID();
+      CountDownLatch releaseHead = new CountDownLatch(1);
+      CountDownLatch headStarted = new CountDownLatch(1);
+      ordering.submit(
+          vsumId,
+          UUID.randomUUID(),
+          () -> {
+            headStarted.countDown();
+            await(releaseHead);
+          });
+      assertThat(headStarted.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
+
+      Thread commitThread =
+          new Thread(
+              () -> {
+                try {
+                  ordering.runWhenFree(vsumId, Duration.ofSeconds(WAIT_SECONDS), () -> "x");
+                } catch (RuntimeException expected) {
+                  // Withdrawn because of the interruption, or ran before it: both are fine.
+                }
+              });
+      commitThread.start();
+      org.awaitility.Awaitility.await()
+          .atMost(Duration.ofSeconds(WAIT_SECONDS))
+          .until(() -> commitThread.getState() == Thread.State.TIMED_WAITING);
+
+      CountDownLatch successorDone = new CountDownLatch(1);
+      ordering.submit(vsumId, UUID.randomUUID(), successorDone::countDown);
+
+      releaseHead.countDown();
+      commitThread.interrupt();
+
+      assertThat(successorDone.await(WAIT_SECONDS, TimeUnit.SECONDS))
+          .as("successor ran in round %d", round)
+          .isTrue();
+      commitThread.join(TimeUnit.SECONDS.toMillis(WAIT_SECONDS));
+      assertThat(commitThread.isAlive()).isFalse();
+    }
   }
 
   private static void await(CountDownLatch latch) {
