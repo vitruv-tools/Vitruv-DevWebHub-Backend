@@ -160,7 +160,7 @@ paths:
         content:
           application/json:
             schema:
-              type: "string"
+              $ref: "#/components/schemas/ResourceSet"
         required: true
       responses:
         "200":
@@ -217,12 +217,12 @@ paths:
             type: "string"
             format: "uuid"
       requestBody:
+        description: "Optional resource set as for PUT /v1/views/{viewId}. When present, it is committed on the propagation worker thread before the update starts."
         required: false
         content:
           application/json:
             schema:
-              type: "string"
-              description: "Optional resourceSet as for PUT /v1/views/{viewId}. When present, it is committed on the propagation worker thread before the update starts."
+              $ref: "#/components/schemas/ResourceSet"
       responses:
         "202":
           description: "Accepted — propagation started"
@@ -703,6 +703,18 @@ components:
           items:
             type: "string"
             format: "uuid"
+
+    ResourceSet:
+      type: "array"
+      description: "The resources of a view, each with its URI and its content as EMF JSON."
+      items:
+        type: "object"
+        required: ["uri", "content"]
+        properties:
+          uri:
+            type: "string"
+          content:
+            description: "EMF JSON of the resource."
 
     CreateSelectorResponse:
       type: "object"
