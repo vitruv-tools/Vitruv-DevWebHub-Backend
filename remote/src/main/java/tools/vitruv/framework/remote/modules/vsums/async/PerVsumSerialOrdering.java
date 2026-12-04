@@ -81,7 +81,7 @@ public class PerVsumSerialOrdering implements PropagationOrdering {
 
   private VsumBusyException withdraw(UUID vsumId, Deque<Entry> queue, Entry entry) {
     UUID blockingTaskId = queue.peekFirst().taskId();
-    queue.remove(entry);
+    removeEntry(queue, entry);
     if (queue.isEmpty()) {
       queues.remove(vsumId);
     }
@@ -109,7 +109,7 @@ public class PerVsumSerialOrdering implements PropagationOrdering {
     Entry next;
     synchronized (lock) {
       Deque<Entry> queue = queues.get(vsumId);
-      queue.remove(entry);
+      removeEntry(queue, entry);
       next = queue.peekFirst();
       if (next == null) {
         queues.remove(vsumId);
@@ -122,26 +122,17 @@ public class PerVsumSerialOrdering implements PropagationOrdering {
     }
   }
 
-  /** One queued update; compared by identity, so equal IDs never remove the wrong entry. */
-  private static final class Entry {
-    private final UUID taskId;
-    private final Runnable work;
-
-    Entry(UUID taskId, Runnable work) {
-      this.taskId = taskId;
-      this.work = work;
-    }
-
-    UUID taskId() {
-      return taskId;
-    }
-
-    Runnable work() {
-      return work;
-    }
-
+  /**
+   * One queued update. Entries are removed by identity ({@link #removeEntry}), so two entries with
+   * equal values never remove each other.
+   */
+  private record Entry(UUID taskId, Runnable work) {
     boolean isAsync() {
       return work != null;
     }
+  }
+
+  private static void removeEntry(Deque<Entry> queue, Entry entry) {
+    queue.removeIf(queued -> queued == entry);
   }
 }
