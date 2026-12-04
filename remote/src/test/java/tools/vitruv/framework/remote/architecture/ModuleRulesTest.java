@@ -257,6 +257,9 @@ class ModuleRulesTest {
                   codeUnit
                       .getParameterTypes()
                       .forEach(type -> add(signatures, codeUnit.getFullName(), type));
+                  codeUnit
+                      .getExceptionTypes()
+                      .forEach(type -> add(signatures, codeUnit.getFullName(), type));
                 });
         signatures.stream()
             .filter(signature -> forbidden.test(signature.substring(signature.indexOf('|') + 1)))
