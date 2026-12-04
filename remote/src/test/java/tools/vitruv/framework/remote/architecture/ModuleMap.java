@@ -99,6 +99,8 @@ enum ModuleMap {
           "config.CorsConfig",
           "config.JacksonConfig",
           "config.PropertiesConfig",
+          // Checks the Hub's snapshot of a blocked commit across modules (spec 006 T038).
+          "modules.vsums.async.AsyncPropagationCommitSnapshotTest",
           // Shared setup of the @IntegrationTest suites in the same package.
           "modules.vsums.controller.SystemRootInteractionPropagationTestSupport"));
 
@@ -133,10 +135,16 @@ enum ModuleMap {
       return this == REMOTE;
     }
     String name = topLevel.getName().substring(BASE_PACKAGE.length()).replaceFirst("^\\.", "");
+    // A class listed by name belongs to the listing module, even inside another module's package.
+    if (Arrays.stream(values()).anyMatch(module -> module.lists(name))) {
+      return lists(name);
+    }
     String packageName = name.contains(".") ? name.substring(0, name.lastIndexOf('.')) : "";
-    return classes.contains(name)
-        || classes.contains(name.replaceFirst("Tests?$", ""))
-        || packages.stream().anyMatch(pattern -> inPackage(packageName, pattern));
+    return packages.stream().anyMatch(pattern -> inPackage(packageName, pattern));
+  }
+
+  private boolean lists(String name) {
+    return classes.contains(name) || classes.contains(name.replaceFirst("Tests?$", ""));
   }
 
   /** All modules that contain the class; a mapped class has exactly one. */
