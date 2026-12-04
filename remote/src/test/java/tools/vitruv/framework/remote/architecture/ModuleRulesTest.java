@@ -72,7 +72,7 @@ class ModuleRulesTest {
     ALLOWED.put(REMOTE, EnumSet.allOf(ModuleMap.class));
   }
 
-  private static final String[] FORBIDDEN_IN_CORE_API = {
+  static final String[] FORBIDDEN_IN_CORE_API = {
     "org.eclipse.emf..",
     "tools.vitruv.change..",
     "tools.vitruv.framework.views..",
@@ -238,7 +238,7 @@ class ModuleRulesTest {
     };
   }
 
-  private static ArchCondition<JavaClass> exposeNoTypesFrom(String... packages) {
+  static ArchCondition<JavaClass> exposeNoTypesFrom(String... packages) {
     DescribedPredicate<String> forbidden = PackageMatchers.of(packages);
     return new ArchCondition<>("expose no types from " + String.join(", ", packages)) {
       @Override
