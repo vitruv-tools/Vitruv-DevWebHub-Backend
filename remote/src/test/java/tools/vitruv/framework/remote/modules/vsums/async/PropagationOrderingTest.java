@@ -17,6 +17,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -223,7 +224,9 @@ class PropagationOrderingTest {
               assertThat(full.getStatusCode().value()).isEqualTo(503);
               assertThat(full.getReason()).startsWith(PropagationQueueFullException.CODE);
             });
-    assertThatThrownBy(() -> limited.runWhenFree(vsumId, Duration.ofSeconds(1), () -> "x"))
+    Duration oneSecond = Duration.ofSeconds(1);
+    Supplier<String> commitWork = () -> "x";
+    assertThatThrownBy(() -> limited.runWhenFree(vsumId, oneSecond, commitWork))
         .isInstanceOf(PropagationQueueFullException.class);
 
     releaseFirst.countDown();
