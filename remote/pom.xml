@@ -20,10 +20,6 @@
     <!-- Vitruvius dependencies -->
     <dependency>
       <groupId>tools.vitruv</groupId>
-      <artifactId>tools.vitruv.change.utils</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>tools.vitruv</groupId>
       <artifactId>tools.vitruv.change.composite</artifactId>
     </dependency>
       <dependency>
@@ -70,10 +66,6 @@
       <dependency>
           <groupId>org.slf4j</groupId>
           <artifactId>slf4j-api</artifactId>
-      </dependency>
-      <dependency>
-          <groupId>com.google.guava</groupId>
-          <artifactId>guava</artifactId>
       </dependency>
 
         <dependency>
