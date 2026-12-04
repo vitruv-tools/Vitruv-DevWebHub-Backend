@@ -200,7 +200,6 @@ class PropagationOrderingTest {
     UUID vsumId = UUID.randomUUID();
     CountDownLatch releaseFirst = new CountDownLatch(1);
     CountDownLatch firstStarted = new CountDownLatch(1);
-    CountDownLatch laterDone = new CountDownLatch(1);
 
     limited.submit(
         vsumId,
@@ -214,7 +213,10 @@ class PropagationOrderingTest {
 
     // Two updates are admitted (one running, one waiting): a third one and a synchronous commit
     // are refused, also for another VSUM.
-    assertThatThrownBy(() -> limited.submit(UUID.randomUUID(), UUID.randomUUID(), () -> {}))
+    UUID otherVsumId = UUID.randomUUID();
+    UUID otherTaskId = UUID.randomUUID();
+    Runnable noWork = () -> {};
+    assertThatThrownBy(() -> limited.submit(otherVsumId, otherTaskId, noWork))
         .isInstanceOfSatisfying(
             PropagationQueueFullException.class,
             full -> {
@@ -233,6 +235,7 @@ class PropagationOrderingTest {
               limited.submit(vsumId, UUID.randomUUID(), admitted::countDown);
               assertThat(admitted.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
             });
+    CountDownLatch laterDone = new CountDownLatch(1);
     limited.submit(vsumId, UUID.randomUUID(), laterDone::countDown);
     assertThat(laterDone.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
   }
@@ -241,18 +244,18 @@ class PropagationOrderingTest {
   void theSuccessorOfASynchronousCommitNeverRunsOnTheCommitsThread() throws Exception {
     // One worker and room for two more queued tasks: exactly the capacity of the ordering, with
     // CallerRunsPolicy as in PropagationExecutorConfig.
-    ThreadPoolExecutor small =
+    CountDownLatch releaseOther = new CountDownLatch(1);
+    // close() waits for the tasks of the executor, so the blocking task is released in finally.
+    try (ThreadPoolExecutor small =
         new ThreadPoolExecutor(
             1,
             1,
             0,
             TimeUnit.MILLISECONDS,
             new LinkedBlockingQueue<>(2),
-            new ThreadPoolExecutor.CallerRunsPolicy());
-    try {
+            new ThreadPoolExecutor.CallerRunsPolicy())) {
       PropagationOrdering limited = new PerVsumSerialOrdering(small, 3);
       UUID vsumId = UUID.randomUUID();
-      CountDownLatch releaseOther = new CountDownLatch(1);
       CountDownLatch otherStarted = new CountDownLatch(1);
       AtomicReference<Thread> successorThread = new AtomicReference<>();
       CountDownLatch successorDone = new CountDownLatch(1);
@@ -291,7 +294,7 @@ class PropagationOrderingTest {
       assertThat(successorDone.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
       assertThat(successorThread.get()).isNotSameAs(commitThread.get());
     } finally {
-      small.shutdownNow();
+      releaseOther.countDown();
     }
   }
 
