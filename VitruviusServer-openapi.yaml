@@ -15,7 +15,7 @@ paths:
         "200":
           description: "OK"
           content:
-            '*/*':
+            application/json:
               schema:
                 type: "array"
                 items:
@@ -34,7 +34,7 @@ paths:
         "200":
           description: "OK"
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/VsumInfoResponseBody"
 
@@ -60,7 +60,7 @@ paths:
         "200":
           description: "OK"
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/VsumInfoResponseBody"
     delete:
@@ -94,7 +94,7 @@ paths:
         "200":
           description: "OK"
           content:
-            '*/*':
+            application/json:
               schema:
                 type: "array"
                 items:
@@ -121,9 +121,9 @@ paths:
         "200":
           description: "OK"
           content:
-            '*/*':
+            application/json:
               schema:
-                type: "string"
+                $ref: "#/components/schemas/CreateSelectorResponse"
 
   /api/v1/views:
     post:
@@ -216,6 +216,13 @@ paths:
           schema:
             type: "string"
             format: "uuid"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: "string"
+              description: "Optional resourceSet as for PUT /v1/views/{viewId}. When present, it is committed on the propagation worker thread before the update starts."
       responses:
         "202":
           description: "Accepted — propagation started"
@@ -361,6 +368,36 @@ paths:
         "404":
           description: "Inconsistency not found"
 
+  /api/v1/inconsistencies/{id}/resolution:
+    post:
+      summary: "POST api/v1/inconsistencies/{id}/resolution"
+      description: "Records who resolved the inconsistency, with which choice and an optional message, and adds a comment that summarizes the resolution."
+      operationId: "recordInconsistencyResolution"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordInconsistencyResolutionRequest"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenInconsistencyResponse"
+        "400":
+          description: "resolvedBy or choice missing"
+        "404":
+          description: "Inconsistency not found"
+
   /api/v1/inconsistencies/{id}/view-updates:
     get:
       summary: "GET api/v1/inconsistencies/{id}/view-updates"
@@ -467,7 +504,7 @@ paths:
         "200":
           description: "OK"
           content:
-            '*/*':
+            application/json:
               schema:
                 type: "array"
                 items:
@@ -667,6 +704,18 @@ components:
             type: "string"
             format: "uuid"
 
+    CreateSelectorResponse:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        selectableObjects:
+          type: "array"
+          description: "The selectable model elements, serialized as EMF JSON."
+          items:
+            type: "object"
+
     StartAsyncUpdateResponse:
       type: "object"
       properties:
@@ -770,6 +819,18 @@ components:
           description: "Ecore package names involved in this inconsistency, such as amalthea and ascet."
           items:
             type: "string"
+
+    RecordInconsistencyResolutionRequest:
+      type: "object"
+      required: ["resolvedBy", "choice"]
+      properties:
+        resolvedBy:
+          type: "string"
+        choice:
+          type: "string"
+        comment:
+          type: "string"
+          nullable: true
 
     CreateInconsistencyCommentRequest:
       type: "object"
