@@ -18,6 +18,10 @@ The backend becomes a modular monolith (spec 006 in `vitruv-devwebhub-specs`, FR
 
 The three `-api` modules have no classes yet. `platform-realtime` and `metamodel-catalog` are reserved and created with their first user. No JPA relation crosses a module; other modules refer to these tables by ID.
 
+## Adding a module
+
+A new Maven module goes into the `<modules>` of `pom.xml` before `remote`, into the dependencies of `remote/pom.xml` and into the dependencies of [`coverage-report/pom.xml`](../coverage-report/pom.xml). Sonar reads the aggregate report of `coverage-report` (profile `coverage`), and JaCoCo's `report-aggregate` reads only direct dependencies: without the entry, tests in other modules do not count for the new module's classes (spec 006 decision 71).
+
 ## Joint spec requirements by module
 
 REST endpoints for VSUMs, views, metamodels and tasks are exposed by `feature-editor`; the table names the module that implements the server behaviour.
