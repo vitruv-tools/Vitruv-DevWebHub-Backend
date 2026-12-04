@@ -7,19 +7,18 @@ import org.springframework.stereotype.Service;
 import tools.vitruv.framework.remote.modules.vsums.async.AsyncPropagationService;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.OpenViewRequestBody;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.StartAsyncUpdateResponse;
-import tools.vitruv.framework.remote.modules.vsums.usecases.strategies.UseCasesStrategySelector;
+import tools.vitruv.framework.remote.modules.vsums.usecases.strategies.ViewUseCasesStrategy;
 
 /**
  * The ViewUseCases class encapsulates the business logic related to managing views and selectors
  * within the VSUM module. It provides functionalities such as creating selectors, opening views,
- * committing resource sets, updating views, and closing views. The class relies on the
- * UseCasesStrategySelector to delegate operations to the relevant strategy based on the unique
- * identifiers provided.
+ * committing resource sets, updating views, and closing views. The class delegates these operations
+ * to the view strategy of the VSUMs hosted by this server.
  */
 @Service
 @RequiredArgsConstructor
 public class ViewUseCases {
-  private final UseCasesStrategySelector useCasesStrategySelector;
+  private final ViewUseCasesStrategy viewStrategy;
   private final AsyncPropagationService asyncPropagationService;
 
   /**
@@ -35,8 +34,7 @@ public class ViewUseCases {
    *     and the list of selectable objects.
    */
   public String createSelector(UUID vsumId, String viewTypeName) {
-    val result =
-        useCasesStrategySelector.getViewStrategy(vsumId).createSelector(vsumId, viewTypeName);
+    val result = viewStrategy.createSelector(vsumId, viewTypeName);
     var serializedObjects = result.selectableObjects();
 
     if (serializedObjects.startsWith("{")) {
@@ -60,7 +58,7 @@ public class ViewUseCases {
    *     opened view.
    */
   public String openView(OpenViewRequestBody body) {
-    val result = useCasesStrategySelector.getViewStrategy(body.vsumId()).openView(body);
+    val result = viewStrategy.openView(body);
     return "{\"id\":\""
         + result.viewId()
         + "\",\"resourceSet\":"
@@ -69,28 +67,26 @@ public class ViewUseCases {
   }
 
   /**
-   * Commits a resource set for a specific view. The method delegates the commit operation to a
-   * strategy retrieved based on the given view ID.
+   * Commits a resource set for a specific view. The method delegates the commit operation to the
+   * view strategy.
    *
    * @param viewId the unique identifier of the view for which the resource set should be committed
    * @param resourceSetBody the resource set data to be committed, represented as a string
    * @return a serialized response from the strategy indicating the result of the commit operation
    */
   public String commitResourceSet(UUID viewId, String resourceSetBody) {
-    return useCasesStrategySelector
-        .getViewStrategy(viewId)
-        .commitResourceSet(viewId, resourceSetBody);
+    return viewStrategy.commitResourceSet(viewId, resourceSetBody);
   }
 
   /**
    * Applies the update of a specific view identified by its unique identifier. This method
-   * delegates the update operation to a corresponding strategy based on the provided view ID.
+   * delegates the update operation to the view strategy.
    *
    * @param viewId the unique identifier of the view to be updated
-   * @return a string representation of the update result, as provided by the appropriate strategy
+   * @return a string representation of the update result, as provided by the view strategy
    */
   public String update(UUID viewId) {
-    return useCasesStrategySelector.getViewStrategy(viewId).update(viewId);
+    return viewStrategy.update(viewId);
   }
 
   /**
@@ -116,11 +112,11 @@ public class ViewUseCases {
 
   /**
    * Closes a specific view identified by its unique identifier. This method delegates the close
-   * operation to a corresponding strategy retrieved based on the provided view ID.
+   * operation to the view strategy.
    *
    * @param viewId the unique identifier of the view to be closed
    */
   public void closeView(UUID viewId) {
-    useCasesStrategySelector.getViewStrategy(viewId).closeView(viewId);
+    viewStrategy.closeView(viewId);
   }
 }
