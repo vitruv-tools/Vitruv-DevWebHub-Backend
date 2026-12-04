@@ -28,10 +28,16 @@ class CoreApiSignatureRuleTest {
   }
 
   static class ThrowsEmfException {
-    public void load() throws WrappedException {}
+    public void load() throws WrappedException {
+      // Only the signature is checked.
+    }
   }
 
   static class UsesEmfTypePrivately {
+    public String name() {
+      return String.valueOf(uri());
+    }
+
     private URI uri() {
       return null;
     }
