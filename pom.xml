@@ -247,6 +247,20 @@
         </plugins>
     </build>
 
+    <profiles>
+        <!-- extends the coverage profile of the parent (JaCoCo agent and per-module report) -->
+        <profile>
+            <id>coverage</id>
+            <modules>
+                <module>coverage-report</module>
+            </modules>
+            <properties>
+                <!-- the aggregate report credits every module's classes with the tests of all modules -->
+                <sonar.coverage.jacoco.xmlReportPaths>${maven.multiModuleProjectDirectory}/coverage-report/target/site/jacoco-aggregate/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+            </properties>
+        </profile>
+    </profiles>
+
     <repositories>
         <!-- allow snapshots -->
         <repository>
