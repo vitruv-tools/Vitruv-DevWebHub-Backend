@@ -1,6 +1,7 @@
 package tools.vitruv.framework.remote.modules.vsums.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -10,7 +11,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.UUID;
-import java.util.concurrent.TimeUnit;
 import lombok.val;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -78,7 +78,10 @@ class SyncCommitWhileVsumBusyTest {
   private void assertCommitIsBusy(UUID viewId, UUID blockingTaskId) throws Exception {
     long start = System.nanoTime();
     val body =
-        mvc.perform(put("/v1/views/" + viewId).contentType(MediaType.APPLICATION_JSON).content("[]"))
+        mvc.perform(
+                put("/v1/views/" + viewId)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("[]"))
             .andExpect(status().isConflict())
             .andReturn()
             .getResponse()
@@ -121,30 +124,22 @@ class SyncCommitWhileVsumBusyTest {
     pollUntilState(taskId, AsyncTaskState.COMPLETED);
   }
 
-  private PropagationTaskStatusResponse pollUntilState(UUID taskId, AsyncTaskState expectedState)
-      throws Exception {
-    PropagationTaskStatusResponse status = null;
-    for (int attempt = 0; attempt < 50; attempt++) {
-      val statusBody =
-          mvc.perform(get("/v1/tasks/" + taskId))
-              .andExpect(status().isOk())
-              .andReturn()
-              .getResponse()
-              .getContentAsString();
-      status = objectMapper.readValue(statusBody, PropagationTaskStatusResponse.class);
-      if (status.state() == expectedState) {
-        return status;
-      }
-      TimeUnit.MILLISECONDS.sleep(100);
-    }
-    throw new AssertionError(
-        "Task "
-            + taskId
-            + " did not reach state "
-            + expectedState
-            + " (last: "
-            + (status != null ? status.state() : "unknown")
-            + ")");
+  private PropagationTaskStatusResponse pollUntilState(UUID taskId, AsyncTaskState expectedState) {
+    return await()
+        .atMost(Duration.ofSeconds(5))
+        .pollInterval(Duration.ofMillis(100))
+        .alias("task " + taskId + " reaches state " + expectedState)
+        .until(() -> taskStatus(taskId), status -> status.state() == expectedState);
+  }
+
+  private PropagationTaskStatusResponse taskStatus(UUID taskId) throws Exception {
+    val statusBody =
+        mvc.perform(get("/v1/tasks/" + taskId))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    return objectMapper.readValue(statusBody, PropagationTaskStatusResponse.class);
   }
 
   private UUID createVsum() throws Exception {
@@ -178,7 +173,10 @@ class SyncCommitWhileVsumBusyTest {
             new OpenViewRequestBody(
                 vsumId, selectorId, new UUID[] {UUID.fromString(selectedObjectId)}));
     val viewBody =
-        mvc.perform(post("/v1/views").contentType(MediaType.APPLICATION_JSON).content(openViewRequest))
+        mvc.perform(
+                post("/v1/views")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(openViewRequest))
             .andExpect(status().isOk())
             .andReturn()
             .getResponse()

@@ -12,6 +12,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -58,16 +59,18 @@ class PropagationOrderingTest {
           await(releaseFirst);
           events.add("first finished");
         });
+    CountDownLatch secondStarted = new CountDownLatch(1);
     ordering.submit(
         vsumId,
         UUID.randomUUID(),
         () -> {
           events.add("second started");
+          secondStarted.countDown();
           secondDone.countDown();
         });
 
     assertThat(firstStarted.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
-    TimeUnit.MILLISECONDS.sleep(200);
+    assertThat(secondStarted.await(200, TimeUnit.MILLISECONDS)).isFalse();
     assertThat(events).containsExactly("first started");
 
     releaseFirst.countDown();
@@ -118,8 +121,8 @@ class PropagationOrderingTest {
                       return "committed";
                     }));
 
-    TimeUnit.MILLISECONDS.sleep(200);
-    assertThat(commit).isNotDone();
+    assertThatThrownBy(() -> commit.get(200, TimeUnit.MILLISECONDS))
+        .isInstanceOf(TimeoutException.class);
 
     releaseAsync.countDown();
     assertThat(commit.get(WAIT_SECONDS, TimeUnit.SECONDS)).isEqualTo("committed");
