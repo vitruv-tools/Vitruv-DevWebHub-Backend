@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-23
 
-**Status**: Extracted (as-built)
+**Status**: Removed. The remote protocol (Java client and `/vsum/*` server) was removed by spec 006 PR 2.1 (Vitruv-DevWebHub-Backend#46), the bridge to the external Vitruv server (`/api/v1/vitruv-server`, the proxied VSUM, `app.vitruv-server`) by spec 006 PR 2.2. The text below describes the code at 06856f2.
 
 **Input**: "Extracted from code at commit 06856f2"
 
