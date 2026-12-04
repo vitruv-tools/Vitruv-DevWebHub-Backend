@@ -1,2 +1,2 @@
-/** This package provides common utility classes for both Vitruvius server and client. */
+/** Common classes of the DevWebHub backend: APM metrics, base entities and utilities. */
 package tools.vitruv.framework.remote.common;
