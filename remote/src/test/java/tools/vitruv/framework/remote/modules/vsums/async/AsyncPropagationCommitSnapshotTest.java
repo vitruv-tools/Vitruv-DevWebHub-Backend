@@ -83,7 +83,7 @@ class AsyncPropagationCommitSnapshotTest {
             viewService,
             parkedUseCases,
             vsumManager,
-            new PerVsumSerialOrdering(executor));
+            new PerVsumSerialOrdering(executor, 50));
     try {
       UUID taskId = service.startUpdate(viewId, submitted);
       assertThat(commitEntered.await(5, TimeUnit.SECONDS)).isTrue();
