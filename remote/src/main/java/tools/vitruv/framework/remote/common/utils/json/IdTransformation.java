@@ -57,7 +57,9 @@ public class IdTransformation {
 
     String globalStr = normalizePath(global.toString());
     String rootStr = normalizePath(root.toString());
-    if (globalStr.startsWith(rootStr)) {
+    // Compare whole segments: a sibling folder such as .../vsum10 is not inside .../vsum1.
+    String rootPrefix = rootStr.endsWith("/") ? rootStr : rootStr + "/";
+    if (globalStr.equals(rootStr) || globalStr.startsWith(rootPrefix)) {
       return URI.createURI(globalStr.substring(rootStr.length()));
     }
 
@@ -83,7 +85,10 @@ public class IdTransformation {
     }
 
     String modelFile = local.lastSegment();
-    if (modelFile != null && KNOWN_MODEL_FILES.contains(modelFile)) {
+    // Only relative and file URIs name a model of this VSUM; other schemes stay as they are.
+    if (modelFile != null
+        && (local.isRelative() || local.isFile())
+        && KNOWN_MODEL_FILES.contains(modelFile)) {
       // Always resolve via Path — never URI.createFileURI(root.toString() + ...), which
       // double-wraps the file: scheme and yields paths like .../file%3A/E:/.../example.model2.
       return fileUri(vsumPath.resolve(modelFile));
