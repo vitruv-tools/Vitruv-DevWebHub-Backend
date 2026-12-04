@@ -92,7 +92,7 @@ class SyncCommitWhileVsumBusyTest {
   }
 
   /** Submits an update through the ordering that waits for a confirmation, as a reaction would. */
-  private UUID startWaitingUpdate(UUID vsumId, UUID viewId) throws Exception {
+  private UUID startWaitingUpdate(UUID vsumId, UUID viewId) {
     val taskId = UUID.randomUUID();
     taskRegistry.register(taskId, viewId);
     propagationOrdering.submit(vsumId, taskId, () -> runConfirmationWorker(taskId));
