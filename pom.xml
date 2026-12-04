@@ -36,6 +36,7 @@
 
   <!-- Modules -->
   <modules>
+    <module>platform-commons</module>
     <module>remote</module>
     <module>p2wrappers</module>
     <module>VsumProvider</module>

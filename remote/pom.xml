@@ -17,6 +17,13 @@
   <description>The package for the V-SUM remote definitions</description>
 
   <dependencies>
+    <!-- modules of this backend (spec 006) -->
+    <dependency>
+      <groupId>${project.groupId}</groupId>
+      <artifactId>tools.vitruv.devWebHub.backend.platform-commons</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+
     <!-- Vitruvius dependencies -->
     <dependency>
       <groupId>tools.vitruv</groupId>
