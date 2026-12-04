@@ -43,8 +43,6 @@ app:
     vsum-provider-jar: vsum-provider.jar
     vsum-provider-lib-dir-name: lib
     vsum-storage-dir: ./vsum-storage
-  vitruv-server:
-    url: http://localhost:8080
   propagation:
     core-pool-size: 2
     max-pool-size: 4

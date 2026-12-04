@@ -14,9 +14,5 @@ import org.springframework.context.annotation.Configuration;
  * allowing them to be injected where needed.
  */
 @Configuration
-@EnableConfigurationProperties({
-  VsumProperties.class,
-  VitruvServerProperties.class,
-  PropagationProperties.class
-})
+@EnableConfigurationProperties({VsumProperties.class, PropagationProperties.class})
 public class PropertiesConfig {}
