@@ -110,4 +110,25 @@ class IdTransformationTest {
     assertThat(global.toFileString().replace('\\', '/'))
         .isEqualTo(original.toFileString().replace('\\', '/'));
   }
+
+  @Test
+  void toLocal_siblingFolderWithTheSamePrefix_staysGlobal() {
+    // Copilot review of PR #52: a text prefix check counted .../vsum10 as inside .../vsum1.
+    IdTransformation transformation = new IdTransformation(storage.resolve("vsum1"));
+    URI sibling =
+        URI.createFileURI(
+            storage.resolve("vsum10").resolve("m.model").toString().replace('\\', '/'));
+
+    assertThat(transformation.toLocal(sibling)).isEqualTo(sibling);
+  }
+
+  @Test
+  void toGlobal_knownModelNameWithAnotherScheme_isNotMappedOrAccepted() {
+    // Copilot review of PR #52; joint spec 002 FR-026: resource URIs stay in the VSUM folder.
+    IdTransformation transformation = new IdTransformation(storage);
+    URI foreign = URI.createURI("http://example.org/example.model");
+
+    assertThat(transformation.toGlobal(foreign)).isEqualTo(foreign);
+    assertThat(transformation.isWithinVsum(foreign)).isFalse();
+  }
 }
