@@ -492,19 +492,6 @@ paths:
               schema:
                 type: "string"
 
-  /api/v1/vitruv-server:
-    get:
-      summary: "GET api/v1/vitruv-server"
-      description: "Retrieves information about the status and availability of the Vitruv server."
-      operationId: "getVitruvServerInfo"
-      responses:
-        "200":
-          description: "OK"
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/VitruvServerInfo"
-
   /api/v1/users/session:
     post:
       summary: "POST api/v1/users/session"
@@ -679,13 +666,6 @@ components:
           items:
             type: "string"
             format: "uuid"
-
-    VitruvServerInfo:
-      type: "object"
-      properties:
-        isAvailable:
-          type: "boolean"
-          nullable: true
 
     StartAsyncUpdateResponse:
       type: "object"
