@@ -1,0 +1,14 @@
+#
+#Fri Dec 04 20:15:43 CET 2026
+core-api\ exposes\ no\ EMF,\ Vitruv\ change,\ views,\ vsum\ or\ wrapper\ types\ in\ public\ signatures=7afe1637-f8d9-43e0-a3b0-b2547f01cce6
+entities\ and\ repositories\ are\ accessed\ only\ from\ their\ owning\ module=e05c8f6e-20cd-4910-ae99-5b5ad94db7b4
+module\ core-api\ depends\ only\ on\ platform-commons=25171754-a22b-42d3-b41e-5a4f3bc460f8
+module\ feature-editor\ depends\ only\ on\ platform-commons,\ core-api,\ identity-api,\ inconsistency-hub-api=4aa6a1b4-c694-4bbd-a008-cf8e524b1fa3
+module\ feature-inconsistency-hub\ depends\ only\ on\ platform-commons,\ core-api,\ identity-api,\ inconsistency-hub-api=0fd9f0b0-573a-4664-89b5-c31cce6e6dcf
+module\ identity\ depends\ only\ on\ platform-commons,\ core-api,\ identity-api=c5881cd6-19e0-4522-a88e-64b3f9342152
+module\ identity-api\ depends\ only\ on\ platform-commons=7a1fe8ef-72fd-4c1f-b945-41b7a6d602cb
+module\ inconsistency-hub-api\ depends\ only\ on\ platform-commons=e99497a2-7488-4272-a7b9-770f931db06d
+module\ platform-commons\ depends\ only\ on\ libraries=0515b3c8-a6ab-41a3-8760-1ae98c45427a
+module\ vsum-core\ depends\ only\ on\ platform-commons,\ core-api,\ identity-api=cee9d063-f49b-42ab-8380-24d0d1d92728
+modules\ are\ free\ of\ cycles=7f98e9e2-7bba-4c4f-9e7d-075785cafa19
+only\ identity\ accesses\ AppUser,\ AppUserRepo,\ UserMetamodel,\ UserMetamodelRepo=12a8bd10-cdde-4ce2-95e7-98cb8179025e
