@@ -2,6 +2,7 @@ package tools.vitruv.framework.remote.modules.vsums.async;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.vitruv.framework.remote.helper.IntegrationTest;
 import tools.vitruv.framework.remote.modules.vsums.usecases.InconsistencyUseCases;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.CreateVsumRequestBody;
@@ -160,6 +162,56 @@ class InconsistencyParkResolveIntegrationTest {
     worker.join(2_000);
   }
 
+  @Test
+  void openViewBlockedWhileOpenInconsistencyExists() throws Exception {
+    val vsumId = createVsum();
+    val viewId = openViewAndGetId(vsumId);
+    val taskId = UUID.randomUUID();
+    taskRegistry.register(taskId, viewId);
+
+    val worker = new Thread(() -> runConfirmationWorker(taskId));
+    worker.start();
+    pollUntilState(taskId, AsyncTaskState.WAITING_USER_INTERACTION);
+
+    mvc.perform(post("/v1/tasks/" + taskId + "/inconsistent")).andExpect(status().isOk());
+
+    mvc.perform(openViewRequest(vsumId)).andExpect(status().isConflict());
+
+    taskRegistry.markInconsistent(taskId);
+    worker.join(2_000);
+  }
+
+  @Test
+  void deletingVsumMarksOpenInconsistencyFailed() throws Exception {
+    val vsumId = createVsum();
+    val viewId = openViewAndGetId(vsumId);
+    val taskId = UUID.randomUUID();
+    taskRegistry.register(taskId, viewId);
+
+    val worker = new Thread(() -> runConfirmationWorker(taskId));
+    worker.start();
+    pollUntilState(taskId, AsyncTaskState.WAITING_USER_INTERACTION);
+
+    val parkBody =
+        mvc.perform(post("/v1/tasks/" + taskId + "/inconsistent"))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    val inconsistencyId = objectMapper.readTree(parkBody).get("id").asText();
+
+    mvc.perform(delete("/v1/vsums/" + vsumId)).andExpect(status().isOk());
+
+    mvc.perform(get("/v1/inconsistencies/" + inconsistencyId))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.state").value("FAILED"))
+        .andExpect(jsonPath("$.message").value("VSUM deleted while inconsistency was still open"))
+        .andExpect(jsonPath("$.resolvedAt").isNotEmpty());
+
+    taskRegistry.markInconsistent(taskId);
+    worker.join(2_000);
+  }
+
   private void runConfirmationWorker(UUID taskId) {
     ServerInteractionResultProvider.setCurrentTaskId(taskId);
     try {
@@ -222,6 +274,18 @@ class InconsistencyParkResolveIntegrationTest {
   }
 
   private UUID openViewAndGetId(UUID vsumId) throws Exception {
+    val openViewResponseBody =
+        mvc.perform(openViewRequest(vsumId))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+
+    val view = objectMapper.readTree(openViewResponseBody);
+    return UUID.fromString(view.get("id").asText());
+  }
+
+  private MockHttpServletRequestBuilder openViewRequest(UUID vsumId) throws Exception {
     val createSelectorResponseBody =
         mvc.perform(post("/v1/vsums/" + vsumId + "/view-types/default/selectors"))
             .andExpect(status().isOk())
@@ -240,17 +304,6 @@ class InconsistencyParkResolveIntegrationTest {
             new OpenViewRequestBody(
                 vsumId, selectorId, new UUID[] {UUID.fromString(selectedObjectId)}));
 
-    val openViewResponseBody =
-        mvc.perform(
-                post("/v1/views")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(openViewRequestBody))
-            .andExpect(status().isOk())
-            .andReturn()
-            .getResponse()
-            .getContentAsString();
-
-    val view = objectMapper.readTree(openViewResponseBody);
-    return UUID.fromString(view.get("id").asText());
+    return post("/v1/views").contentType(MediaType.APPLICATION_JSON).content(openViewRequestBody);
   }
 }
