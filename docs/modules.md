@@ -20,7 +20,7 @@ The three `-api` modules have no classes yet. `platform-realtime` and `metamodel
 
 ## Adding a module
 
-A new Maven module goes into the `<modules>` of `pom.xml` before `remote`, into the dependencies of `remote/pom.xml` and into the dependencies of [`coverage-report/pom.xml`](../coverage-report/pom.xml). Sonar reads the aggregate report of `coverage-report` (profile `coverage`), and JaCoCo's `report-aggregate` reads only direct dependencies: without the entry, tests in other modules do not count for the new module's classes (spec 006 decision 71).
+A new Maven module goes into the `<modules>` of `pom.xml`, into the dependencies of `remote/pom.xml` and into the dependencies of [`coverage-report/pom.xml`](../coverage-report/pom.xml). Sonar reads the aggregate report of `coverage-report` (profile `coverage`) and each module's own report. JaCoCo's `report-aggregate` reads only direct dependencies: without the entry, the new module's classes get the coverage of its own tests only, not of tests in other modules (spec 006 decision 71).
 
 ## Joint spec requirements by module
 
