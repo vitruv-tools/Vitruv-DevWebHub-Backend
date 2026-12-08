@@ -2,9 +2,11 @@ package tools.vitruv.framework.remote.modules.vsums.async;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -175,7 +177,9 @@ class InconsistencyParkResolveIntegrationTest {
 
     mvc.perform(post("/v1/tasks/" + taskId + "/inconsistent")).andExpect(status().isOk());
 
-    mvc.perform(openViewRequest(vsumId)).andExpect(status().isConflict());
+    mvc.perform(openViewRequest(vsumId))
+        .andExpect(status().isConflict())
+        .andExpect(content().string(startsWith("VSUM has an open inconsistency")));
 
     taskRegistry.markInconsistent(taskId);
     worker.join(2_000);
