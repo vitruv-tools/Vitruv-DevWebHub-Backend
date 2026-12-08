@@ -53,6 +53,13 @@ import java.util.stream.Stream;
 @AnalyzeClasses(packages = BASE_PACKAGE)
 class ModuleRulesTest {
 
+  /**
+   * Modules whose rules may find no classes: they get classes in spec 006 steps 5 and 6. A rule of
+   * any other module fails if it checks nothing, e.g. because its classes are no longer imported.
+   */
+  private static final Set<ModuleMap> MODULES_WITHOUT_CLASSES =
+      EnumSet.of(IDENTITY_API, INCONSISTENCY_HUB_API);
+
   /** The allowed dependencies of each module besides itself; the assembly may use all. */
   private static final Map<ModuleMap, Set<ModuleMap>> ALLOWED = new EnumMap<>(ModuleMap.class);
 
@@ -119,8 +126,7 @@ class ModuleRulesTest {
               .should(exposeNoTypesFrom(FORBIDDEN_IN_CORE_API))
               .as(
                   "core-api exposes no EMF, Vitruv change, views, vsum or wrapper types"
-                      + " in public signatures")
-              .allowEmptyShould(true));
+                      + " in public signatures"));
 
   // FR-004
   @ArchTest
@@ -161,7 +167,7 @@ class ModuleRulesTest {
             .as(
                 "module %s depends only on %s"
                     .formatted(source.moduleName(), allowed.isEmpty() ? "libraries" : allowed))
-            .allowEmptyShould(true));
+            .allowEmptyShould(MODULES_WITHOUT_CLASSES.contains(source)));
   }
 
   /** The module of the class, or null if it belongs to none or several (a separate rule). */

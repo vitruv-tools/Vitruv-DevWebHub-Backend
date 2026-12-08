@@ -12,7 +12,7 @@ import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.common.util.WrappedException;
 import org.junit.jupiter.api.Test;
 
-/** Checks the condition of the FR-003 rule on sample classes; core-api has no classes yet. */
+/** Checks the condition of the FR-003 rule on sample classes. */
 class CoreApiSignatureRuleTest {
 
   static class Clean {

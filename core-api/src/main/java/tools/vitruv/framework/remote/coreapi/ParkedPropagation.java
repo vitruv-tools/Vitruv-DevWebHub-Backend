@@ -12,8 +12,9 @@ import java.util.UUID;
  * @param viewId the view the propagation started from
  * @param message the message of the pending question, or null if there is none
  * @param interactionPayload the pending question as JSON-ready map; empty if there is none
- * @param encodedResourceSet the serialized resource set of the view, or null if serializing failed
- * @param viewTypeName the name of the view type
+ * @param encodedResourceSet the resource set submitted with the update, else the serialized view;
+ *     null if serializing failed
+ * @param viewTypeName the name of the view type; null if serializing failed
  */
 public record ParkedPropagation(
     UUID vsumId,
