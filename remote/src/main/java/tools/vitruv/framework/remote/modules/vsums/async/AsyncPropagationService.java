@@ -1,14 +1,17 @@
 package tools.vitruv.framework.remote.modules.vsums.async;
 
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import tools.vitruv.framework.remote.coreapi.PropagationGuard;
+import tools.vitruv.framework.remote.coreapi.events.PropagationCompleted;
+import tools.vitruv.framework.remote.coreapi.events.PropagationFailed;
 import tools.vitruv.framework.remote.modules.vsums.model.manager.ViewManager;
 import tools.vitruv.framework.remote.modules.vsums.model.manager.VsumManager;
 import tools.vitruv.framework.remote.modules.vsums.model.services.ViewService;
 import tools.vitruv.framework.remote.modules.vsums.model.wrapper.ViewWrapper;
-import tools.vitruv.framework.remote.modules.vsums.usecases.InconsistencyUseCases;
 
 /**
  * Starts change propagation for views asynchronously and tracks it in the {@link
@@ -21,7 +24,8 @@ public class AsyncPropagationService {
   private final PropagationTaskRegistry taskRegistry;
   private final ViewManager viewManager;
   private final ViewService viewService;
-  private final InconsistencyUseCases inconsistencyUseCases;
+  private final PropagationGuard propagationGuard;
+  private final ApplicationEventPublisher eventPublisher;
   private final VsumManager vsumManager;
   private final PropagationOrdering propagationOrdering;
 
@@ -30,13 +34,15 @@ public class AsyncPropagationService {
       PropagationTaskRegistry taskRegistry,
       ViewManager viewManager,
       ViewService viewService,
-      InconsistencyUseCases inconsistencyUseCases,
+      PropagationGuard propagationGuard,
+      ApplicationEventPublisher eventPublisher,
       VsumManager vsumManager,
       PropagationOrdering propagationOrdering) {
     this.taskRegistry = taskRegistry;
     this.viewManager = viewManager;
     this.viewService = viewService;
-    this.inconsistencyUseCases = inconsistencyUseCases;
+    this.propagationGuard = propagationGuard;
+    this.eventPublisher = eventPublisher;
     this.vsumManager = vsumManager;
     this.propagationOrdering = propagationOrdering;
   }
@@ -63,7 +69,7 @@ public class AsyncPropagationService {
     }
 
     UUID vsumId = viewWrapper.vsumWrapper().info().getId();
-    if (inconsistencyUseCases.hasOpenForVsum(vsumId)) {
+    if (!propagationGuard.acceptsUpdates(vsumId)) {
       throw new ResponseStatusException(
           HttpStatus.CONFLICT,
           "VSUM has an open inconsistency; resolve it in the hub before applying new updates");
@@ -98,7 +104,8 @@ public class AsyncPropagationService {
       }
       String updatedResourceSet = viewService.update(viewWrapper);
       taskRegistry.completeTask(taskId, updatedResourceSet);
-      inconsistencyUseCases.markResolvedByTaskId(taskId);
+      eventPublisher.publishEvent(
+          new PropagationCompleted(taskId, viewWrapper.vsumWrapper().info().getId()));
       // Parked hub flows leave the view open; close it after success so reopen works cleanly.
       if (taskRegistry.getTaskStatus(taskId) != null
           && taskRegistry.getTaskStatus(taskId).isParkedAsInconsistency()) {
@@ -119,7 +126,8 @@ public class AsyncPropagationService {
       }
       String message = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
       taskRegistry.failTask(taskId, message);
-      inconsistencyUseCases.markFailedByTaskId(taskId, message);
+      eventPublisher.publishEvent(
+          new PropagationFailed(taskId, viewWrapper.vsumWrapper().info().getId(), message));
       // "This recorder is already recording" and other mid-commit failures stick the VSUM in
       // memory.
       if (message.contains("already recording") || message.contains("Changes rejected")) {

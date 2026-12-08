@@ -19,9 +19,9 @@ import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.context.ApplicationEventPublisher;
 import tools.vitruv.framework.remote.config.VsumProperties;
 import tools.vitruv.framework.remote.modules.vsums.async.VitruviusInteractionResultProvider;
-import tools.vitruv.framework.remote.modules.vsums.model.entities.OpenInconsistencyRepo;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.ViewUpdateRepo;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.VsumInfo;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.VsumInfoRepo;
@@ -136,7 +136,7 @@ class VsumManagerLoadOnceTest {
         mock(ViewUpdateRepo.class),
         mock(ViewService.class),
         mock(ViewManager.class),
-        mock(OpenInconsistencyRepo.class),
+        mock(ApplicationEventPublisher.class),
         mock(VitruviusInteractionResultProvider.class));
   }
 
