@@ -1,6 +1,7 @@
 package tools.vitruv.framework.remote.modules.vsums.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -9,9 +10,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Duration;
 import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.TimeUnit;
 import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -97,22 +97,21 @@ class ParkedPropagationLifecycleTest {
         .andExpect(jsonPath("$.encodedResourceSet").value(containsString("parkedEntity")));
   }
 
-  private void pollUntilItemState(String itemId, String expectedState) throws Exception {
-    String state = null;
-    for (int attempt = 0; attempt < 50; attempt++) {
-      val body =
-          mvc.perform(get("/v1/inconsistencies/" + itemId))
-              .andExpect(status().isOk())
-              .andReturn()
-              .getResponse()
-              .getContentAsString();
-      state = objectMapper.readTree(body).get("state").asText();
-      if (expectedState.equals(state)) {
-        return;
-      }
-      TimeUnit.MILLISECONDS.sleep(100);
-    }
-    throw new AssertionError(
-        "Item " + itemId + " did not reach state " + expectedState + " (last: " + state + ")");
+  private void pollUntilItemState(String itemId, String expectedState) {
+    await()
+        .atMost(Duration.ofSeconds(5))
+        .pollInterval(Duration.ofMillis(100))
+        .alias("item " + itemId + " reaches state " + expectedState)
+        .until(() -> itemState(itemId), expectedState::equals);
+  }
+
+  private String itemState(String itemId) throws Exception {
+    val body =
+        mvc.perform(get("/v1/inconsistencies/" + itemId))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    return objectMapper.readTree(body).get("state").asText();
   }
 }
