@@ -255,8 +255,9 @@
                 <module>coverage-report</module>
             </modules>
             <properties>
-                <!-- the aggregate report credits every module's classes with the tests of all modules -->
-                <sonar.coverage.jacoco.xmlReportPaths>${maven.multiModuleProjectDirectory}/coverage-report/target/site/jacoco-aggregate/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+                <!-- the aggregate report credits every module's classes with the tests of all modules;
+                     the module's own report keeps its own tests counting if the aggregate lacks the module -->
+                <sonar.coverage.jacoco.xmlReportPaths>${maven.multiModuleProjectDirectory}/coverage-report/target/site/jacoco-aggregate/jacoco.xml,target/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
             </properties>
         </profile>
     </profiles>
