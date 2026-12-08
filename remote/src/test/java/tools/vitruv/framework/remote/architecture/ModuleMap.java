@@ -66,6 +66,9 @@ enum ModuleMap {
           // Moves to inconsistency-hub-api in PR 6.1, as does OpenInconsistencyResponse.
           "modules.vsums.model.entities.OpenInconsistencyState",
           "modules.vsums.usecases.InconsistencyModelSnapshotEnricher",
+          "modules.vsums.usecases.InconsistencyParkingHandler",
+          "modules.vsums.usecases.InconsistencyPropagationGuard",
+          "modules.vsums.usecases.InconsistencyPropagationListener",
           "modules.vsums.usecases.InconsistencyUseCases",
           "modules.vsums.usecases.InconsistencyVisualizationUseCases",
           "modules.vsums.usecases.dtos.CommentMentionResponse",
