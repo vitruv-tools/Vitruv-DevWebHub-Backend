@@ -13,11 +13,12 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.vitruv.change.interaction.MultipleChoiceMultiSelectionUserInteraction;
 import tools.vitruv.change.interaction.MultipleChoiceSingleSelectionUserInteraction;
 import tools.vitruv.change.interaction.UserInteractionBase;
+import tools.vitruv.framework.remote.coreapi.ParkResult;
+import tools.vitruv.framework.remote.coreapi.ParkedPropagation;
+import tools.vitruv.framework.remote.coreapi.ParkingHandler;
 import tools.vitruv.framework.remote.modules.vsums.async.AsyncTaskState;
 import tools.vitruv.framework.remote.modules.vsums.async.AsyncTaskStatus;
 import tools.vitruv.framework.remote.modules.vsums.async.PropagationTaskRegistry;
-import tools.vitruv.framework.remote.modules.vsums.model.entities.OpenInconsistency;
-import tools.vitruv.framework.remote.modules.vsums.model.entities.OpenInconsistencyRepo;
 import tools.vitruv.framework.remote.modules.vsums.model.manager.ViewManager;
 import tools.vitruv.framework.remote.modules.vsums.model.services.ViewService;
 import tools.vitruv.framework.remote.modules.vsums.model.wrapper.ViewWrapper;
@@ -33,8 +34,7 @@ public class PropagationTaskUseCases {
   private final ViewManager viewManager;
   private final ViewService viewService;
   private final InconsistencyUseCases inconsistencyUseCases;
-  private final OpenInconsistencyRepo openInconsistencyRepo;
-  private final InconsistencyModelSnapshotEnricher modelSnapshotEnricher;
+  private final ParkingHandler parkingHandler;
 
   /**
    * Returns the status of the given propagation task, including a pending interaction or result.
@@ -105,34 +105,41 @@ public class PropagationTaskUseCases {
     String message =
         status.getPendingInteraction() != null ? status.getPendingInteraction().getMessage() : null;
 
-    OpenInconsistency created =
-        inconsistencyUseCases.createOpen(
-            viewWrapper.vsumWrapper().info().getId(),
-            viewWrapper.vsumWrapper().info().getName(),
-            taskId,
-            status.getViewId(),
-            message != null ? message : "Pending user interaction",
-            message,
-            interactionPayload);
-
+    String encoded = null;
+    String viewTypeName = null;
     try {
-      String encoded = status.getCommittedResourceSet();
+      encoded = status.getCommittedResourceSet();
       if (encoded == null || encoded.isBlank()) {
         encoded = viewService.serializeResourceSet(viewWrapper);
       }
-      if (encoded != null && !encoded.isBlank()) {
-        encoded = modelSnapshotEnricher.enrich(encoded, message);
-        created.setModelSnapshotEncodedResourceSet(encoded);
-        created.setModelSnapshotViewTypeName(viewWrapper.view().getViewType().getName());
-        openInconsistencyRepo.save(created);
-        viewService.saveViewSnapshot(viewWrapper);
-      }
+      viewTypeName = viewWrapper.view().getViewType().getName();
     } catch (RuntimeException e) {
-      // Hub visualization can still fall back to the open view while parked.
+      // Parked without model snapshot; Hub visualization falls back to the open view.
+      encoded = null;
+    }
+
+    ParkResult parked =
+        parkingHandler.park(
+            new ParkedPropagation(
+                viewWrapper.vsumWrapper().info().getId(),
+                viewWrapper.vsumWrapper().info().getName(),
+                taskId,
+                status.getViewId(),
+                message,
+                interactionPayload,
+                encoded,
+                viewTypeName));
+
+    if (parked.snapshotStored()) {
+      try {
+        viewService.saveViewSnapshot(viewWrapper);
+      } catch (RuntimeException e) {
+        // The item keeps its model snapshot; only the view's own snapshot is missing.
+      }
     }
 
     taskRegistry.parkAsInconsistency(taskId);
-    return inconsistencyUseCases.get(created.getId());
+    return inconsistencyUseCases.get(parked.itemId());
   }
 
   private AsyncTaskStatus getTaskOrThrow(UUID taskId) {

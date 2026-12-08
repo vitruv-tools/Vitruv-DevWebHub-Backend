@@ -17,7 +17,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
+import tools.vitruv.framework.remote.coreapi.PropagationGuard;
 import tools.vitruv.framework.remote.modules.users.model.services.KnowledgeMetamodelCatalog;
 import tools.vitruv.framework.remote.modules.users.model.services.MentionService;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.InconsistencyCommentMentionRepo;
@@ -46,7 +48,8 @@ class AsyncPropagationCommitSnapshotTest {
 
   @Mock private ViewManager viewManager;
   @Mock private ViewService viewService;
-  @Mock private InconsistencyUseCases parkedUseCases;
+  @Mock private PropagationGuard propagationGuard;
+  @Mock private ApplicationEventPublisher eventPublisher;
   @Mock private VsumManager vsumManager;
 
   @Test
@@ -61,7 +64,7 @@ class AsyncPropagationCommitSnapshotTest {
     ViewWrapper viewWrapper =
         new ViewWrapper(viewId, null, null, new VsumWrapper(info, null, null));
     when(viewManager.getView(viewId)).thenReturn(viewWrapper);
-    when(parkedUseCases.hasOpenForVsum(vsumId)).thenReturn(false);
+    when(propagationGuard.acceptsUpdates(vsumId)).thenReturn(true);
 
     CountDownLatch commitEntered = new CountDownLatch(1);
     CountDownLatch releaseCommit = new CountDownLatch(1);
@@ -81,7 +84,8 @@ class AsyncPropagationCommitSnapshotTest {
             registry,
             viewManager,
             viewService,
-            parkedUseCases,
+            propagationGuard,
+            eventPublisher,
             vsumManager,
             new PerVsumSerialOrdering(executor, 50));
     try {

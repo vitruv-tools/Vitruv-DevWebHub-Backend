@@ -3,7 +3,6 @@ package tools.vitruv.framework.remote.modules.vsums.model.manager;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
-import java.time.Instant;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.UUID;
@@ -12,12 +11,12 @@ import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import lombok.val;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import tools.vitruv.framework.remote.common.utils.json.JsonMapper;
 import tools.vitruv.framework.remote.config.VsumProperties;
+import tools.vitruv.framework.remote.coreapi.events.VsumDeleted;
 import tools.vitruv.framework.remote.modules.vsums.async.VitruviusInteractionResultProvider;
-import tools.vitruv.framework.remote.modules.vsums.model.entities.OpenInconsistencyRepo;
-import tools.vitruv.framework.remote.modules.vsums.model.entities.OpenInconsistencyState;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.ViewUpdateRepo;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.VsumInfo;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.VsumInfoRepo;
@@ -46,7 +45,7 @@ public class VsumManager {
   private final ViewUpdateRepo viewUpdateRepo;
   private final ViewService viewService;
   private final ViewManager viewManager;
-  private final OpenInconsistencyRepo openInconsistencyRepo;
+  private final ApplicationEventPublisher eventPublisher;
   private final VitruviusInteractionResultProvider interactionResultProvider;
 
   private final Map<UUID, VsumWrapper> vsums = new ConcurrentHashMap<>();
@@ -108,15 +107,7 @@ public class VsumManager {
    */
   public void deleteVsum(UUID vsumId) {
     viewManager.removeAndCloseViewsForVsum(vsumId);
-    openInconsistencyRepo
-        .findByVsumIdAndState(vsumId, OpenInconsistencyState.OPEN)
-        .ifPresent(
-            open -> {
-              open.setState(OpenInconsistencyState.FAILED);
-              open.setResolvedAt(Instant.now());
-              open.setMessage("VSUM deleted while inconsistency was still open");
-              openInconsistencyRepo.save(open);
-            });
+    eventPublisher.publishEvent(new VsumDeleted(vsumId));
     unloadVsum(vsumId);
     vsumInfoRepo.deleteById(vsumId);
   }

@@ -12,13 +12,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 import tools.vitruv.framework.remote.config.PropagationProperties;
+import tools.vitruv.framework.remote.coreapi.PropagationGuard;
 import tools.vitruv.framework.remote.modules.vsums.async.PropagationOrdering;
 import tools.vitruv.framework.remote.modules.vsums.model.manager.SelectorManager;
 import tools.vitruv.framework.remote.modules.vsums.model.manager.ViewManager;
 import tools.vitruv.framework.remote.modules.vsums.model.manager.VsumManager;
 import tools.vitruv.framework.remote.modules.vsums.model.services.ViewService;
 import tools.vitruv.framework.remote.modules.vsums.model.wrapper.ViewWrapper;
-import tools.vitruv.framework.remote.modules.vsums.usecases.InconsistencyUseCases;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.OpenViewRequestBody;
 import tools.vitruv.framework.remote.modules.vsums.usecases.strategies.ViewUseCasesStrategy;
 
@@ -37,7 +37,7 @@ public class InternalViewStrategyImpl implements ViewUseCasesStrategy {
   private final ViewService viewService;
   private final SelectorManager selectorManager;
   private final ViewManager viewManager;
-  private final InconsistencyUseCases inconsistencyUseCases;
+  private final PropagationGuard propagationGuard;
 
   /** {@inheritDoc} */
   @Override
@@ -80,7 +80,7 @@ public class InternalViewStrategyImpl implements ViewUseCasesStrategy {
     }
 
     UUID vsumId = selectorWrapper.vsumWrapper().info().getId();
-    if (inconsistencyUseCases.hasOpenForVsum(vsumId)) {
+    if (!propagationGuard.mayOpenView(vsumId)) {
       throw new ResponseStatusException(
           HttpStatus.CONFLICT,
           "VSUM has an open inconsistency; resolve it in the Hub before opening this VSUM again");
