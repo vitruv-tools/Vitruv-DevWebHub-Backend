@@ -101,6 +101,8 @@ enum ModuleMap {
           "config.PropertiesConfig",
           // Checks the Hub's snapshot of a blocked commit across modules (spec 006 T038).
           "modules.vsums.async.AsyncPropagationCommitSnapshotTest",
+          // Builds VsumManager, whose constructor takes the Hub's OpenInconsistencyRepo.
+          "modules.vsums.model.manager.VsumManagerLoadOnceTest",
           // Shared setup of the @IntegrationTest suites in the same package.
           "modules.vsums.controller.SystemRootInteractionPropagationTestSupport"));
 
