@@ -50,11 +50,15 @@ public class VsumManager {
 
   private final Map<UUID, VsumWrapper> vsums = new ConcurrentHashMap<>();
 
+  /** One lock per VSUM, so that only one request loads it while others wait for the result. */
+  private final Map<UUID, Object> loadLocks = new ConcurrentHashMap<>();
+
   /**
    * Retrieves a {@link VsumWrapper} associated with the specified VSUM identifier. If the VSUM is
    * already cached, it is returned directly. Otherwise, it initializes and loads the VSUM using
    * metadata, the associated virtual model, and a JSON mapper, then caches the result before
-   * returning it.
+   * returning it. Concurrent first accesses load the VSUM once: two virtual models on one storage
+   * folder would write the same files at the same time.
    *
    * @param vsumId the unique identifier of the VSUM to retrieve
    * @return the {@link VsumWrapper} for the specified identifier
@@ -62,11 +66,21 @@ public class VsumManager {
    */
   public VsumWrapper getVsum(UUID vsumId) {
     val vsumWrapper = vsums.get(vsumId);
-
     if (vsumWrapper != null) {
       return vsumWrapper;
     }
+    synchronized (loadLocks.computeIfAbsent(vsumId, id -> new Object())) {
+      val loadedMeanwhile = vsums.get(vsumId);
+      if (loadedMeanwhile != null) {
+        return loadedMeanwhile;
+      }
+      val loadedVsumWrapper = loadVsum(vsumId);
+      vsums.put(vsumId, loadedVsumWrapper);
+      return loadedVsumWrapper;
+    }
+  }
 
+  private VsumWrapper loadVsum(UUID vsumId) {
     val info = vsumInfoRepo.findById(vsumId).orElseThrow();
     val provider = vsumProviderManager.getVsumProvider(info.getMetaModelName());
     val storagePath = getVsumStoragePath(info);
@@ -76,9 +90,6 @@ public class VsumManager {
 
     val loadedVsumWrapper = new VsumWrapper(info, virtualModel, jsonMapper);
     replayLastUpdate(loadedVsumWrapper);
-
-    vsums.put(vsumId, loadedVsumWrapper);
-
     return loadedVsumWrapper;
   }
 
