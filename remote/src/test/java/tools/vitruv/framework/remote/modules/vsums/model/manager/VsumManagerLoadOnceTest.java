@@ -1,20 +1,22 @@
 package tools.vitruv.framework.remote.modules.vsums.model.manager;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import lombok.val;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tools.vitruv.framework.remote.config.VsumProperties;
@@ -30,51 +32,96 @@ import vitruv.tools.framework.remote.vsumprovider.VirtualModelInitializer;
 import vitruv.tools.framework.remote.vsumprovider.VsumProvider;
 
 /**
- * Two requests for a VSUM that is not loaded yet must not both build its virtual model: two
- * virtual models on one storage folder write the same files at the same time.
+ * A VSUM is loaded by one request at a time: two virtual models on one storage folder write the
+ * same files at the same time. The first load is held inside the virtual model initializer until
+ * the test has seen what a second thread does.
  */
 class VsumManagerLoadOnceTest {
 
   private static final UUID VSUM_ID = UUID.randomUUID();
   private static final String METAMODEL = "SystemRootVsum";
+  private static final Duration WAIT = Duration.ofSeconds(10);
 
   @TempDir Path storageDir;
 
+  private final AtomicInteger initCalls = new AtomicInteger();
+  private final CountDownLatch releaseInit = new CountDownLatch(1);
+  private VsumManager manager;
+
+  @BeforeEach
+  void setUp() {
+    manager = newManager();
+  }
+
   @Test
-  void concurrentFirstAccessesBuildTheVirtualModelOnce() throws Exception {
-    val initCalls = new AtomicInteger();
-    val bothCallersInInit = new CountDownLatch(2);
-    val manager = managerWithInitializer(initCalls, bothCallersInInit);
+  void aSecondFirstAccessWaitsForTheLoadInsteadOfBuildingAnotherVirtualModel()
+      throws Exception {
+    final Started<VsumWrapper> first = startInThread(() -> manager.getVsum(VSUM_ID));
+    await().atMost(WAIT).until(() -> initCalls.get() == 1);
 
-    ExecutorService callers = Executors.newFixedThreadPool(2);
-    try {
-      Future<VsumWrapper> first = callers.submit(() -> manager.getVsum(VSUM_ID));
-      Future<VsumWrapper> second = callers.submit(() -> manager.getVsum(VSUM_ID));
+    val second = startInThread(() -> manager.getVsum(VSUM_ID));
+    // With one load per VSUM the second caller blocks on the lock; otherwise it builds a model.
+    await()
+        .atMost(WAIT)
+        .until(() -> second.thread().getState() == Thread.State.BLOCKED || initCalls.get() == 2);
+    releaseInit.countDown();
 
-      assertThat(first.get(10, TimeUnit.SECONDS)).isSameAs(second.get(10, TimeUnit.SECONDS));
-      assertThat(initCalls).hasValue(1);
-    } finally {
-      callers.shutdownNow();
+    assertThat(first.result()).isSameAs(second.result());
+    assertThat(initCalls).hasValue(1);
+  }
+
+  @Test
+  void anEvictionDuringALoadIsNotLost() throws Exception {
+    final Started<VsumWrapper> load = startInThread(() -> manager.getVsum(VSUM_ID));
+    await().atMost(WAIT).until(() -> initCalls.get() == 1);
+
+    val eviction =
+        startInThread(
+            () -> {
+              manager.evictVsum(VSUM_ID);
+              return null;
+            });
+    // The eviction waits for the load to finish, or, without the lock, completes at once.
+    await()
+        .atMost(WAIT)
+        .until(
+            () ->
+                eviction.thread().getState() == Thread.State.BLOCKED
+                    || eviction.thread().getState() == Thread.State.TERMINATED);
+    releaseInit.countDown();
+    val loaded = load.result();
+    eviction.result();
+
+    assertThat(manager.getVsum(VSUM_ID)).isNotSameAs(loaded);
+    assertThat(initCalls).hasValue(2);
+  }
+
+  private <T> Started<T> startInThread(Callable<T> call) {
+    val task = new FutureTask<>(call);
+    val thread = new Thread(task);
+    thread.start();
+    return new Started<>(thread, task);
+  }
+
+  private record Started<T>(Thread thread, FutureTask<T> task) {
+    T result() throws Exception {
+      return task.get(WAIT.toSeconds(), TimeUnit.SECONDS);
     }
   }
 
-  private VsumManager managerWithInitializer(
-      AtomicInteger initCalls, CountDownLatch bothCallersInInit) {
+  private VsumManager newManager() {
     val info = mock(VsumInfo.class);
     when(info.getId()).thenReturn(VSUM_ID);
     when(info.getMetaModelName()).thenReturn(METAMODEL);
     val vsumInfoRepo = mock(VsumInfoRepo.class);
     when(vsumInfoRepo.findById(VSUM_ID)).thenReturn(Optional.of(info));
 
-    val virtualModel = mock(VirtualModel.class);
-    when(virtualModel.getFolder()).thenReturn(storageDir);
     VirtualModelInitializer initializer =
         () -> {
           initCalls.incrementAndGet();
-          // A second caller that also builds the model arrives here; with loading done once it
-          // waits for this one instead, and the wait below times out.
-          bothCallersInInit.countDown();
-          awaitQuietly(bothCallersInInit);
+          awaitRelease();
+          val virtualModel = mock(VirtualModel.class);
+          when(virtualModel.getFolder()).thenReturn(storageDir);
           return virtualModel;
         };
     val provider = mock(VsumProvider.class);
@@ -93,11 +140,14 @@ class VsumManagerLoadOnceTest {
         mock(VitruviusInteractionResultProvider.class));
   }
 
-  private static void awaitQuietly(CountDownLatch latch) {
+  private void awaitRelease() {
     try {
-      latch.await(1, TimeUnit.SECONDS);
+      if (!releaseInit.await(WAIT.toSeconds(), TimeUnit.SECONDS)) {
+        throw new IllegalStateException("The test did not release the virtual model initializer");
+      }
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
+      throw new IllegalStateException(e);
     }
   }
 }
