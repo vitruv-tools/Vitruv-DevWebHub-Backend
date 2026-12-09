@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import lombok.val;
@@ -50,8 +51,14 @@ public class VsumManager {
 
   private final Map<UUID, VsumWrapper> vsums = new ConcurrentHashMap<>();
 
-  /** One lock per VSUM, so that only one request loads it while others wait for the result. */
-  private final Map<UUID, Object> loadLocks = new ConcurrentHashMap<>();
+  private static final int LOAD_LOCK_STRIPES = 64;
+
+  /**
+   * Locks for loading and unloading VSUMs, chosen by VSUM id. A fixed number keeps the memory
+   * bounded for any ids that requests name; two VSUMs on one stripe only load one after the other.
+   */
+  private final Object[] loadLocks =
+      IntStream.range(0, LOAD_LOCK_STRIPES).mapToObj(i -> new Object()).toArray();
 
   /**
    * Retrieves a {@link VsumWrapper} associated with the specified VSUM identifier. If the VSUM is
@@ -69,7 +76,7 @@ public class VsumManager {
     if (vsumWrapper != null) {
       return vsumWrapper;
     }
-    synchronized (loadLocks.computeIfAbsent(vsumId, id -> new Object())) {
+    synchronized (loadLockFor(vsumId)) {
       val loadedMeanwhile = vsums.get(vsumId);
       if (loadedMeanwhile != null) {
         return loadedMeanwhile;
@@ -123,8 +130,15 @@ public class VsumManager {
     unloadVsum(vsumId);
   }
 
+  /** Takes the load lock, so that a load in progress cannot put the VSUM back afterwards. */
   private void unloadVsum(UUID vsumId) {
-    vsums.remove(vsumId);
+    synchronized (loadLockFor(vsumId)) {
+      vsums.remove(vsumId);
+    }
+  }
+
+  private Object loadLockFor(UUID vsumId) {
+    return loadLocks[Math.floorMod(vsumId.hashCode(), LOAD_LOCK_STRIPES)];
   }
 
   private VirtualModel initializeVirtualModel(
