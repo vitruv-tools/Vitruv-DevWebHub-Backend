@@ -36,6 +36,7 @@ import tools.vitruv.framework.remote.modules.vsums.model.manager.VsumManager;
 import tools.vitruv.framework.remote.modules.vsums.model.services.ViewService;
 import tools.vitruv.framework.remote.modules.vsums.model.wrapper.ViewWrapper;
 import tools.vitruv.framework.remote.modules.vsums.model.wrapper.VsumWrapper;
+import tools.vitruv.framework.remote.modules.vsums.queries.CoreQueriesImpl;
 import tools.vitruv.framework.remote.modules.vsums.usecases.InconsistencyModelSnapshotEnricher;
 import tools.vitruv.framework.remote.modules.vsums.usecases.InconsistencyUseCases;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.InconsistencyModelSnapshotResponse;
@@ -112,15 +113,17 @@ class AsyncPropagationCommitSnapshotTest {
       InconsistencyModelSnapshotEnricher enricher = mock(InconsistencyModelSnapshotEnricher.class);
       when(enricher.enrich(anyString(), any())).thenAnswer(invocation -> invocation.getArgument(0));
 
+      CoreQueriesImpl queries =
+          new CoreQueriesImpl(
+              registry, viewManager, viewService, mock(ViewUpdateRepo.class), vsumInfoRepo);
       InconsistencyUseCases hub =
           new InconsistencyUseCases(
               openRepo,
               mock(InconsistencyCommentRepo.class),
-              mock(ViewUpdateRepo.class),
-              vsumInfoRepo,
-              viewManager,
-              viewService,
-              registry,
+              queries,
+              queries,
+              queries,
+              queries,
               enricher,
               mock(KnowledgeMetamodelCatalog.class),
               mock(InconsistencyCommentMentionRepo.class),

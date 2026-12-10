@@ -18,10 +18,16 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import tools.vitruv.framework.remote.coreapi.queries.Snapshot;
+import tools.vitruv.framework.remote.coreapi.queries.SnapshotQueries;
+import tools.vitruv.framework.remote.coreapi.queries.SnapshotSummary;
+import tools.vitruv.framework.remote.coreapi.queries.TaskQueries;
+import tools.vitruv.framework.remote.coreapi.queries.TaskStatusView;
+import tools.vitruv.framework.remote.coreapi.queries.ViewQueries;
+import tools.vitruv.framework.remote.coreapi.queries.VsumQueries;
+import tools.vitruv.framework.remote.coreapi.queries.VsumSummary;
 import tools.vitruv.framework.remote.modules.users.model.services.KnowledgeMetamodelCatalog;
 import tools.vitruv.framework.remote.modules.users.model.services.MentionService;
-import tools.vitruv.framework.remote.modules.vsums.async.AsyncTaskStatus;
-import tools.vitruv.framework.remote.modules.vsums.async.PropagationTaskRegistry;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.InconsistencyComment;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.InconsistencyCommentMention;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.InconsistencyCommentMentionRepo;
@@ -29,13 +35,6 @@ import tools.vitruv.framework.remote.modules.vsums.model.entities.InconsistencyC
 import tools.vitruv.framework.remote.modules.vsums.model.entities.OpenInconsistency;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.OpenInconsistencyRepo;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.OpenInconsistencyState;
-import tools.vitruv.framework.remote.modules.vsums.model.entities.ViewUpdate;
-import tools.vitruv.framework.remote.modules.vsums.model.entities.ViewUpdateRepo;
-import tools.vitruv.framework.remote.modules.vsums.model.entities.VsumInfo;
-import tools.vitruv.framework.remote.modules.vsums.model.entities.VsumInfoRepo;
-import tools.vitruv.framework.remote.modules.vsums.model.manager.ViewManager;
-import tools.vitruv.framework.remote.modules.vsums.model.services.ViewService;
-import tools.vitruv.framework.remote.modules.vsums.model.wrapper.ViewWrapper;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.CommentMentionResponse;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.CreateInconsistencyCommentRequest;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.InconsistencyCommentResponse;
@@ -51,11 +50,10 @@ public class InconsistencyUseCases {
 
   private final OpenInconsistencyRepo openInconsistencyRepo;
   private final InconsistencyCommentRepo inconsistencyCommentRepo;
-  private final ViewUpdateRepo viewUpdateRepo;
-  private final VsumInfoRepo vsumInfoRepo;
-  private final ViewManager viewManager;
-  private final ViewService viewService;
-  private final PropagationTaskRegistry taskRegistry;
+  private final SnapshotQueries snapshotQueries;
+  private final VsumQueries vsumQueries;
+  private final ViewQueries viewQueries;
+  private final TaskQueries taskQueries;
   private final InconsistencyModelSnapshotEnricher modelSnapshotEnricher;
   private final KnowledgeMetamodelCatalog knowledgeMetamodelCatalog;
   private final InconsistencyCommentMentionRepo inconsistencyCommentMentionRepo;
@@ -190,7 +188,7 @@ public class InconsistencyUseCases {
   private void reconcileStaleOpenInconsistencies() {
     for (OpenInconsistency entity :
         openInconsistencyRepo.findByStateOrderByCreatedAtDesc(OpenInconsistencyState.OPEN)) {
-      if (!taskRegistry.taskExists(entity.getTaskId())) {
+      if (taskQueries.status(entity.getTaskId()).isEmpty()) {
         markFailedByTaskId(
             entity.getTaskId(),
             "Propagation task lost after server restart. "
@@ -304,7 +302,7 @@ public class InconsistencyUseCases {
   /** Returns summaries of the view updates of the inconsistency's VSUM, newest first. */
   public List<ViewUpdateSummaryResponse> listViewUpdates(UUID inconsistencyId) {
     OpenInconsistency entity = getEntityOrThrow(inconsistencyId);
-    return viewUpdateRepo.findByVsumInfoIdOrderByTimestampDesc(entity.getVsumId()).stream()
+    return snapshotQueries.summaries(entity.getVsumId()).stream()
         .map(this::toViewUpdateSummary)
         .toList();
   }
@@ -357,9 +355,9 @@ public class InconsistencyUseCases {
     OpenInconsistency entity = getEntityOrThrow(inconsistencyId);
 
     if (entity.getState() == OpenInconsistencyState.OPEN && entity.getTaskId() != null) {
-      AsyncTaskStatus task = taskRegistry.getTaskStatus(entity.getTaskId());
+      TaskStatusView task = taskQueries.status(entity.getTaskId()).orElse(null);
       if (task != null) {
-        String committed = task.getCommittedResourceSet();
+        String committed = task.committedResourceSet();
         if (committed != null && !committed.isBlank() && !"[]".equals(committed.trim())) {
           return toModelSnapshotFromEncoded(
               entity,
@@ -372,21 +370,20 @@ public class InconsistencyUseCases {
     }
 
     if (entity.getState() == OpenInconsistencyState.OPEN && entity.getViewId() != null) {
-      ViewWrapper viewWrapper = viewManager.getView(entity.getViewId());
-      if (viewWrapper != null && !viewWrapper.view().isClosed()) {
-        try {
-          String encoded = viewService.serializeResourceSet(viewWrapper);
-          if (encoded != null && !encoded.isBlank() && !"[]".equals(encoded.trim())) {
-            return toModelSnapshotFromEncoded(
-                entity,
-                encoded,
-                viewWrapper.view().getViewType().getName(),
-                Instant.now(),
-                "Showing current model while propagation is parked.");
-          }
-        } catch (RuntimeException e) {
-          // Fall back to the snapshot captured at park time.
+      try {
+        // The view type first: if the view closes in between, there is nothing to serialize.
+        String viewTypeName = viewQueries.viewTypeName(entity.getViewId()).orElse(null);
+        String encoded = viewQueries.serializedResourceSet(entity.getViewId()).orElse(null);
+        if (encoded != null && !encoded.isBlank() && !"[]".equals(encoded.trim())) {
+          return toModelSnapshotFromEncoded(
+              entity,
+              encoded,
+              viewTypeName,
+              Instant.now(),
+              "Showing current model while propagation is parked.");
         }
+      } catch (RuntimeException e) {
+        // Fall back to the snapshot captured at park time.
       }
     }
 
@@ -400,12 +397,11 @@ public class InconsistencyUseCases {
           "Showing model captured when this inconsistency was parked.");
     }
 
-    ViewUpdate update =
-        viewUpdateRepo.findFirstByVsumInfoIdOrderByTimestampDesc(entity.getVsumId());
+    Snapshot update = snapshotQueries.latest(entity.getVsumId()).orElse(null);
 
     if (update != null
-        && update.getEncodedResourceSet() != null
-        && !update.getEncodedResourceSet().isBlank()) {
+        && update.encodedResourceSet() != null
+        && !update.encodedResourceSet().isBlank()) {
       return toModelSnapshot(entity, update, "Showing latest saved view snapshot.");
     }
 
@@ -418,23 +414,24 @@ public class InconsistencyUseCases {
               + ". Park the inconsistency again so the model is captured at park time.");
     }
 
-    ViewWrapper viewWrapper =
-        entity.getViewId() != null ? viewManager.getView(entity.getViewId()) : null;
-    if (viewWrapper != null && !viewWrapper.view().isClosed()) {
+    if (entity.getViewId() != null) {
+      String viewTypeName;
+      String encoded;
       try {
-        String encoded = viewService.serializeResourceSet(viewWrapper);
-        if (encoded != null && !encoded.isBlank() && !"[]".equals(encoded.trim())) {
-          return toModelSnapshotFromEncoded(
-              entity,
-              encoded,
-              viewWrapper.view().getViewType().getName(),
-              Instant.now(),
-              "Showing current open view (propagation paused at user interaction).");
-        }
+        viewTypeName = viewQueries.viewTypeName(entity.getViewId()).orElse(null);
+        encoded = viewQueries.serializedResourceSet(entity.getViewId()).orElse(null);
       } catch (RuntimeException e) {
         throw new ResponseStatusException(
             HttpStatus.INTERNAL_SERVER_ERROR,
             "Could not read open view for visualization: " + e.getMessage());
+      }
+      if (encoded != null && !encoded.isBlank() && !"[]".equals(encoded.trim())) {
+        return toModelSnapshotFromEncoded(
+            entity,
+            encoded,
+            viewTypeName,
+            Instant.now(),
+            "Showing current open view (propagation paused at user interaction).");
       }
     }
 
@@ -446,15 +443,15 @@ public class InconsistencyUseCases {
   }
 
   private InconsistencyModelSnapshotResponse toModelSnapshot(
-      OpenInconsistency entity, ViewUpdate update, String note) {
+      OpenInconsistency entity, Snapshot update, String note) {
     return toModelSnapshotFromEncoded(
         entity,
-        update.getEncodedResourceSet(),
-        update.getViewTypeName(),
-        update.getTimestamp(),
+        update.encodedResourceSet(),
+        update.viewTypeName(),
+        update.timestamp(),
         note
-            + (update.getViewTypeName() != null
-                ? " View type '" + update.getViewTypeName() + "'."
+            + (update.viewTypeName() != null
+                ? " View type '" + update.viewTypeName() + "'."
                 : ""));
   }
 
@@ -473,8 +470,7 @@ public class InconsistencyUseCases {
       enriched = encodedResourceSet;
     }
 
-    String metamodelName =
-        vsumInfoRepo.findById(entity.getVsumId()).map(VsumInfo::getMetaModelName).orElse(null);
+    String metamodelName = metamodelName(entity);
 
     return new InconsistencyModelSnapshotResponse(
         entity.getId(),
@@ -492,14 +488,11 @@ public class InconsistencyUseCases {
         && !entity.getModelSnapshotViewTypeName().isBlank()) {
       return entity.getModelSnapshotViewTypeName();
     }
-    if (entity.getViewId() == null) {
-      return null;
-    }
-    ViewWrapper viewWrapper = viewManager.getView(entity.getViewId());
-    if (viewWrapper == null || viewWrapper.view().isClosed()) {
-      return null;
-    }
-    return viewWrapper.view().getViewType().getName();
+    return viewQueries.viewTypeName(entity.getViewId()).orElse(null);
+  }
+
+  private String metamodelName(OpenInconsistency entity) {
+    return vsumQueries.find(entity.getVsumId()).map(VsumSummary::metamodelName).orElse(null);
   }
 
   private OpenInconsistency getEntityOrThrow(UUID id) {
@@ -522,8 +515,7 @@ public class InconsistencyUseCases {
   }
 
   private OpenInconsistencyResponse toResponse(OpenInconsistency entity) {
-    String metamodelName =
-        vsumInfoRepo.findById(entity.getVsumId()).map(VsumInfo::getMetaModelName).orElse(null);
+    String metamodelName = metamodelName(entity);
     return new OpenInconsistencyResponse(
         entity.getId(),
         entity.getVsumId(),
@@ -562,17 +554,14 @@ public class InconsistencyUseCases {
         mentionResponses);
   }
 
-  private ViewUpdateSummaryResponse toViewUpdateSummary(ViewUpdate update) {
-    String encoded = update.getEncodedResourceSet();
+  private ViewUpdateSummaryResponse toViewUpdateSummary(SnapshotSummary update) {
     return new ViewUpdateSummaryResponse(
-        update.getId(),
-        update.getVsumInfo() != null ? update.getVsumInfo().getId() : null,
-        update.getViewTypeName(),
-        update.getSelectedObjectEClassNames() != null
-            ? update.getSelectedObjectEClassNames()
-            : List.of(),
-        update.getTimestamp(),
-        encoded != null ? encoded.length() : 0);
+        update.id(),
+        update.vsumId(),
+        update.viewTypeName(),
+        update.selectedObjectEClassNames(),
+        update.timestamp(),
+        update.resourceSetLength());
   }
 
   private String writeInteractionJson(Map<String, Object> interaction) {
