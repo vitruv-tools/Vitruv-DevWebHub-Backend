@@ -2,6 +2,8 @@ package tools.vitruv.framework.remote.modules.vsums.controller;
 
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -13,7 +15,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import tools.vitruv.framework.remote.modules.vsums.usecases.ViewUseCases;
+import tools.vitruv.framework.remote.coreapi.commands.OpenView;
+import tools.vitruv.framework.remote.coreapi.commands.ViewCommands;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.OpenViewRequestBody;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.StartAsyncUpdateResponse;
 
@@ -21,13 +24,13 @@ import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.StartAsyncUpdat
  * Controller for managing views. Provides endpoints to perform operations such as opening,
  * committing changes, updating, and closing views.
  *
- * <p>The operations are delegated to the underlying business logic defined in {@code ViewUseCases}.
+ * <p>The operations are delegated to the core through {@link ViewCommands}.
  */
 @RestController
 @RequestMapping("/v1/views")
 @RequiredArgsConstructor
 public class ViewController {
-  private final ViewUseCases viewUseCases;
+  private final ViewCommands viewCommands;
 
   /**
    * Opens a view for a specified VSUM using the provided details in the request body. The method
@@ -47,7 +50,7 @@ public class ViewController {
    */
   @PostMapping(produces = APPLICATION_JSON_VALUE)
   public String openView(@RequestBody OpenViewRequestBody body) {
-    return viewUseCases.openView(body);
+    return viewCommands.open(toOpenView(body));
   }
 
   /**
@@ -64,7 +67,7 @@ public class ViewController {
       produces = APPLICATION_JSON_VALUE)
   public String commitChangesOfView(
       @PathVariable UUID viewId, @RequestBody String resourceSetBody) {
-    return viewUseCases.commitResourceSet(viewId, resourceSetBody);
+    return viewCommands.commit(viewId, resourceSetBody);
   }
 
   /**
@@ -76,7 +79,7 @@ public class ViewController {
    */
   @PostMapping(value = "/{viewId}/apply-update", produces = APPLICATION_JSON_VALUE)
   public String update(@PathVariable UUID viewId) {
-    return viewUseCases.update(viewId);
+    return viewCommands.refresh(viewId);
   }
 
   /**
@@ -95,7 +98,7 @@ public class ViewController {
   @ResponseStatus(HttpStatus.ACCEPTED)
   public StartAsyncUpdateResponse startAsyncUpdate(
       @PathVariable UUID viewId, @RequestBody(required = false) String resourceSetBody) {
-    return viewUseCases.startAsyncUpdate(viewId, resourceSetBody);
+    return new StartAsyncUpdateResponse(viewCommands.startUpdate(viewId, resourceSetBody));
   }
 
   /**
@@ -106,6 +109,13 @@ public class ViewController {
    */
   @DeleteMapping("/{viewId}")
   public void closeView(@PathVariable UUID viewId) {
-    viewUseCases.closeView(viewId);
+    viewCommands.close(viewId);
+  }
+
+  /** A request without selected object ids selects no object. */
+  private static OpenView toOpenView(OpenViewRequestBody body) {
+    UUID[] selectedObjectIds = body.selectedObjectIds();
+    List<UUID> selected = selectedObjectIds == null ? List.of() : Arrays.asList(selectedObjectIds);
+    return new OpenView(body.vsumId(), body.selectorId(), selected);
   }
 }

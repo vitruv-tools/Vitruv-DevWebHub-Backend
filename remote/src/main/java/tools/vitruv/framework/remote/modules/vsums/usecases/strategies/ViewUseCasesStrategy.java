@@ -1,7 +1,7 @@
 package tools.vitruv.framework.remote.modules.vsums.usecases.strategies;
 
 import java.util.UUID;
-import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.OpenViewRequestBody;
+import tools.vitruv.framework.remote.coreapi.commands.OpenView;
 
 /** Strategy for view-level use cases, such as creating selectors and opening views. */
 public interface ViewUseCasesStrategy {
@@ -24,16 +24,13 @@ public interface ViewUseCasesStrategy {
   record OpenViewResponse(UUID viewId, String encodedResourceSet) {}
 
   /**
-   * Opens a view for a specific VSUM using the provided request body details. The method allows
-   * creating a view based on the associated selector ID and the selection of object IDs supplied in
-   * the request body.
+   * Opens a view on the objects chosen from a selector.
    *
-   * @param body the request body containing the VSUM ID, selector ID, and an array of selected
-   *     object IDs required to initialize the view.
+   * @param view the selector and the ids of the objects chosen from it
    * @return an OpenViewResponse containing the unique ID of the opened view and an encoded
    *     representation of the resource set associated with the view.
    */
-  OpenViewResponse openView(OpenViewRequestBody body);
+  OpenViewResponse openView(OpenView view);
 
   /**
    * Commits a resource set for a specific view identified by the given view ID. The method updates

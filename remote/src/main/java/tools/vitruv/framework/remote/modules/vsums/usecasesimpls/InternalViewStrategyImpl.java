@@ -3,7 +3,6 @@ package tools.vitruv.framework.remote.modules.vsums.usecasesimpls;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import java.io.IOException;
 import java.time.Duration;
-import java.util.Arrays;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
@@ -13,13 +12,13 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 import tools.vitruv.framework.remote.config.PropagationProperties;
 import tools.vitruv.framework.remote.coreapi.PropagationGuard;
+import tools.vitruv.framework.remote.coreapi.commands.OpenView;
 import tools.vitruv.framework.remote.modules.vsums.async.PropagationOrdering;
 import tools.vitruv.framework.remote.modules.vsums.model.manager.SelectorManager;
 import tools.vitruv.framework.remote.modules.vsums.model.manager.ViewManager;
 import tools.vitruv.framework.remote.modules.vsums.model.manager.VsumManager;
 import tools.vitruv.framework.remote.modules.vsums.model.services.ViewService;
 import tools.vitruv.framework.remote.modules.vsums.model.wrapper.ViewWrapper;
-import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.OpenViewRequestBody;
 import tools.vitruv.framework.remote.modules.vsums.usecases.strategies.ViewUseCasesStrategy;
 
 /**
@@ -58,25 +57,26 @@ public class InternalViewStrategyImpl implements ViewUseCasesStrategy {
 
   /** {@inheritDoc} */
   @Override
-  public OpenViewResponse openView(OpenViewRequestBody body) {
-    val selectorWrapper = selectorManager.getSelector(body.selectorId());
+  public OpenViewResponse openView(OpenView view) {
+    val selectorWrapper = selectorManager.getSelector(view.selectorId());
 
     if (selectorWrapper == null) {
-      throw new RuntimeException("Selector not found: " + body.selectorId());
+      throw new IllegalArgumentException("Selector not found: " + view.selectorId());
     }
 
     val selectedObjects =
-        Arrays.stream(body.selectedObjectIds())
+        view.selectedObjectIds().stream()
             .map(
                 selectedObjectId ->
                     selectorManager
-                        .getSelector(body.selectorId())
+                        .getSelector(view.selectorId())
                         .selectableObjects()
                         .get(selectedObjectId))
             .toArray(EObject[]::new);
 
     if (selectedObjects.length == 0) {
-      throw new RuntimeException("No selected objects found for selector: " + body.selectorId());
+      throw new IllegalArgumentException(
+          "No selected objects found for selector: " + view.selectorId());
     }
 
     UUID vsumId = selectorWrapper.vsumWrapper().info().getId();
@@ -92,7 +92,7 @@ public class InternalViewStrategyImpl implements ViewUseCasesStrategy {
     val viewWrapper = viewService.openView(selectorWrapper, selectedObjects);
 
     viewManager.addView(viewWrapper);
-    selectorManager.removeSelector(body.selectorId());
+    selectorManager.removeSelector(view.selectorId());
 
     final String encodedResourceSet;
     try {

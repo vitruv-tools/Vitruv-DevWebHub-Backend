@@ -4,20 +4,18 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
 import org.springframework.stereotype.Service;
+import tools.vitruv.framework.remote.coreapi.commands.OpenView;
+import tools.vitruv.framework.remote.coreapi.commands.ViewCommands;
 import tools.vitruv.framework.remote.modules.vsums.async.AsyncPropagationService;
-import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.OpenViewRequestBody;
-import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.StartAsyncUpdateResponse;
 import tools.vitruv.framework.remote.modules.vsums.usecases.strategies.ViewUseCasesStrategy;
 
 /**
- * The ViewUseCases class encapsulates the business logic related to managing views and selectors
- * within the VSUM module. It provides functionalities such as creating selectors, opening views,
- * committing resource sets, updating views, and closing views. The class delegates these operations
- * to the view strategy of the VSUMs hosted by this server.
+ * The view commands of the core, and the creation of selectors. Delegates to the view strategy of
+ * the VSUMs hosted by this server, and background updates to {@link AsyncPropagationService}.
  */
 @Service
 @RequiredArgsConstructor
-public class ViewUseCases {
+public class ViewUseCases implements ViewCommands {
   private final ViewUseCasesStrategy viewStrategy;
   private final AsyncPropagationService asyncPropagationService;
 
@@ -48,17 +46,9 @@ public class ViewUseCases {
         + "}";
   }
 
-  /**
-   * Opens a view for the specified VSUM with the provided request body details. The method returns
-   * a JSON representation containing the view ID and the associated encoded resource set.
-   *
-   * @param body the request body containing the VSUM ID, selector ID, and an array of selected
-   *     object IDs used to open the view.
-   * @return a JSON string containing the view ID and the encoded resource set associated with the
-   *     opened view.
-   */
-  public String openView(OpenViewRequestBody body) {
-    val result = viewStrategy.openView(body);
+  @Override
+  public String open(OpenView view) {
+    val result = viewStrategy.openView(view);
     return "{\"id\":\""
         + result.viewId()
         + "\",\"resourceSet\":"
@@ -66,57 +56,29 @@ public class ViewUseCases {
         + "}";
   }
 
-  /**
-   * Commits a resource set for a specific view. The method delegates the commit operation to the
-   * view strategy.
-   *
-   * @param viewId the unique identifier of the view for which the resource set should be committed
-   * @param resourceSetBody the resource set data to be committed, represented as a string
-   * @return a serialized response from the strategy indicating the result of the commit operation
-   */
-  public String commitResourceSet(UUID viewId, String resourceSetBody) {
-    return viewStrategy.commitResourceSet(viewId, resourceSetBody);
+  @Override
+  public String commit(UUID viewId, String resourceSetJson) {
+    return viewStrategy.commitResourceSet(viewId, resourceSetJson);
   }
 
-  /**
-   * Applies the update of a specific view identified by its unique identifier. This method
-   * delegates the update operation to the view strategy.
-   *
-   * @param viewId the unique identifier of the view to be updated
-   * @return a string representation of the update result, as provided by the view strategy
-   */
-  public String update(UUID viewId) {
+  @Override
+  public String refresh(UUID viewId) {
     return viewStrategy.update(viewId);
   }
 
   /**
-   * Starts asynchronous propagation for a view that already has committed changes. The returned
-   * task ID can be polled via {@link PropagationTaskUseCases}.
+   * {@inheritDoc}
    *
-   * @param viewId the unique identifier of the view to propagate asynchronously
-   * @return a response containing the async task ID
+   * <p>The task runs on the propagation worker thread, so reactions that prompt the user during the
+   * commit run with an active task; its status is polled through {@link PropagationTaskUseCases}.
    */
-  public StartAsyncUpdateResponse startAsyncUpdate(UUID viewId) {
-    return startAsyncUpdate(viewId, null);
+  @Override
+  public UUID startUpdate(UUID viewId, String resourceSetJson) {
+    return asyncPropagationService.startUpdate(viewId, resourceSetJson);
   }
 
-  /**
-   * Starts async propagation. When {@code resourceSetBody} is set, the resource set is committed on
-   * the propagation worker thread (same thread as {@code view.update()}) so reactions that prompt
-   * the user run with an active async task.
-   */
-  public StartAsyncUpdateResponse startAsyncUpdate(UUID viewId, String resourceSetBody) {
-    return new StartAsyncUpdateResponse(
-        asyncPropagationService.startUpdate(viewId, resourceSetBody));
-  }
-
-  /**
-   * Closes a specific view identified by its unique identifier. This method delegates the close
-   * operation to the view strategy.
-   *
-   * @param viewId the unique identifier of the view to be closed
-   */
-  public void closeView(UUID viewId) {
+  @Override
+  public void close(UUID viewId) {
     viewStrategy.closeView(viewId);
   }
 }
