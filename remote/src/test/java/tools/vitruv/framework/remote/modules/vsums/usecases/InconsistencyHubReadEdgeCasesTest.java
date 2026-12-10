@@ -45,6 +45,7 @@ import tools.vitruv.framework.remote.modules.vsums.model.wrapper.SelectorWrapper
 import tools.vitruv.framework.remote.modules.vsums.model.wrapper.ViewWrapper;
 import tools.vitruv.framework.remote.modules.vsums.model.wrapper.VsumWrapper;
 import tools.vitruv.framework.remote.modules.vsums.queries.CoreQueriesImpl;
+import tools.vitruv.framework.remote.modules.vsums.queries.ModelGraphQueriesImpl;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.InconsistencyContextResponse;
 import tools.vitruv.framework.views.View;
 import tools.vitruv.framework.views.ViewType;
@@ -199,7 +200,9 @@ class InconsistencyHubReadEdgeCasesTest {
   /** The Hub's model context, over the mocked core. */
   private InconsistencyVisualizationUseCases visualization() {
     return new InconsistencyVisualizationUseCases(
-        openRepo, vsumInfoRepo, vsumManager, viewService);
+        openRepo,
+        new CoreQueriesImpl(registry, viewManager, viewService, viewUpdateRepo, vsumInfoRepo),
+        new ModelGraphQueriesImpl(vsumManager, viewService));
   }
 
   private UUID item(OpenInconsistencyState state) {
