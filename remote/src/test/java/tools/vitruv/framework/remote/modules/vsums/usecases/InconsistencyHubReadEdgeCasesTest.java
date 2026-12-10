@@ -44,6 +44,7 @@ import tools.vitruv.framework.remote.modules.vsums.model.services.ViewService;
 import tools.vitruv.framework.remote.modules.vsums.model.wrapper.SelectorWrapper;
 import tools.vitruv.framework.remote.modules.vsums.model.wrapper.ViewWrapper;
 import tools.vitruv.framework.remote.modules.vsums.model.wrapper.VsumWrapper;
+import tools.vitruv.framework.remote.modules.vsums.queries.CoreQueriesImpl;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.InconsistencyContextResponse;
 import tools.vitruv.framework.views.View;
 import tools.vitruv.framework.views.ViewType;
@@ -179,14 +180,15 @@ class InconsistencyHubReadEdgeCasesTest {
 
   /** The Hub's use cases for lists, comments and the model snapshot, over the mocked core. */
   private InconsistencyUseCases hub() {
+    CoreQueriesImpl queries =
+        new CoreQueriesImpl(registry, viewManager, viewService, viewUpdateRepo, vsumInfoRepo);
     return new InconsistencyUseCases(
         openRepo,
         mock(InconsistencyCommentRepo.class),
-        viewUpdateRepo,
-        vsumInfoRepo,
-        viewManager,
-        viewService,
-        registry,
+        queries,
+        queries,
+        queries,
+        queries,
         enricher,
         mock(KnowledgeMetamodelCatalog.class),
         mock(InconsistencyCommentMentionRepo.class),
