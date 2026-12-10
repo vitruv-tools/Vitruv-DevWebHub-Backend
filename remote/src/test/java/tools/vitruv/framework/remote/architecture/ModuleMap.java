@@ -104,6 +104,8 @@ enum ModuleMap {
           "config.PropertiesConfig",
           // Checks the Hub's snapshot of a blocked commit across modules (spec 006 T038).
           "modules.vsums.async.AsyncPropagationCommitSnapshotTest",
+          // Builds the Hub's use cases over mocked core services (spec 006 T040).
+          "modules.vsums.usecases.InconsistencyHubReadEdgeCasesTest",
           // Uses InconsistencyUseCases as PropagationTaskUseCases does until PR 6.1.
           "modules.vsums.usecases.PropagationTaskUseCasesParkingTest",
           // Shared setup of the @IntegrationTest suites in the same package.

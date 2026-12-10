@@ -3,6 +3,7 @@ package tools.vitruv.framework.remote.modules.vsums.async;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -38,6 +39,7 @@ import tools.vitruv.framework.remote.modules.vsums.model.wrapper.VsumWrapper;
 import tools.vitruv.framework.remote.modules.vsums.usecases.InconsistencyModelSnapshotEnricher;
 import tools.vitruv.framework.remote.modules.vsums.usecases.InconsistencyUseCases;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.InconsistencyModelSnapshotResponse;
+import tools.vitruv.framework.views.View;
 
 /**
  * The hub snapshot reads the committed resource set while commit is still blocked on a prompt.
@@ -59,10 +61,12 @@ class AsyncPropagationCommitSnapshotTest {
     UUID inconsistencyId = UUID.randomUUID();
     String submitted = "{\"resources\":[{\"name\":\"submitted-task\"}]}";
 
+    View view = mock(View.class, RETURNS_DEEP_STUBS);
+    when(view.getViewType().getName()).thenReturn("default");
     VsumInfo info = new VsumInfo();
     ReflectionTestUtils.setField(info, "id", vsumId);
     ViewWrapper viewWrapper =
-        new ViewWrapper(viewId, null, null, new VsumWrapper(info, null, null));
+        new ViewWrapper(viewId, view, null, new VsumWrapper(info, null, null));
     when(viewManager.getView(viewId)).thenReturn(viewWrapper);
     when(propagationGuard.acceptsUpdates(vsumId)).thenReturn(true);
 
@@ -98,6 +102,7 @@ class AsyncPropagationCommitSnapshotTest {
       entity.setState(OpenInconsistencyState.OPEN);
       entity.setTaskId(taskId);
       entity.setVsumId(vsumId);
+      entity.setViewId(viewId);
       entity.setMessage("A task was created");
 
       OpenInconsistencyRepo openRepo = mock(OpenInconsistencyRepo.class);
@@ -125,6 +130,7 @@ class AsyncPropagationCommitSnapshotTest {
       InconsistencyModelSnapshotResponse snapshot = hub.getModelSnapshot(inconsistencyId);
       assertThat(snapshot.encodedResourceSet()).isEqualTo(submitted);
       assertThat(snapshot.note()).contains("committed when propagation started");
+      assertThat(snapshot.viewTypeName()).isEqualTo("default");
     } finally {
       releaseCommit.countDown();
       executor.shutdown();
