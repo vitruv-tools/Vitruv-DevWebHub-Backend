@@ -1,6 +1,4 @@
 cycle identity -> feature-inconsistency-hub -> identity
-cycle vsum-core -> feature-editor -> feature-inconsistency-hub -> identity -> vsum-core
 cycle vsum-core -> feature-editor -> feature-inconsistency-hub -> vsum-core
 cycle vsum-core -> feature-editor -> vsum-core
-cycle vsum-core -> feature-inconsistency-hub -> identity -> vsum-core
 cycle vsum-core -> feature-inconsistency-hub -> vsum-core
