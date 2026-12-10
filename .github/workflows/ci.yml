@@ -2,10 +2,8 @@ name: CI
 
 on:
   workflow_dispatch:
+  # Every base branch, so stacked pull requests get checks before their base merges.
   pull_request:
-    branches:
-      - main
-      - develop
   merge_group:
   push:
     branches:
