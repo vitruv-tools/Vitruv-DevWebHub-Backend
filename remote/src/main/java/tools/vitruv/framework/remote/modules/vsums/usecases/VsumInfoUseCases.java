@@ -1,13 +1,14 @@
 package tools.vitruv.framework.remote.modules.vsums.usecases;
 
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import tools.vitruv.framework.remote.coreapi.commands.CreateVsum;
+import tools.vitruv.framework.remote.coreapi.commands.UpdateVsum;
+import tools.vitruv.framework.remote.coreapi.queries.VsumSummary;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.VsumInfo;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.VsumInfoRepo;
-import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.CreateVsumRequestBody;
-import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.UpdateVsumInfoRequestBody;
-import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.VsumInfoResponseBody;
 
 /** Use cases for listing, creating, and updating VSUM metadata. */
 @Component
@@ -16,22 +17,14 @@ public class VsumInfoUseCases {
   private final VsumInfoRepo vsumInfoRepo;
 
   /** Returns the metadata of all stored VSUMs. */
-  public VsumInfoResponseBody[] getVsumInfos() {
-    return vsumInfoRepo.findAll().stream()
-        .map(
-            vsumInfo ->
-                new VsumInfoResponseBody(
-                    vsumInfo.getId(),
-                    vsumInfo.getMetaModelName(),
-                    vsumInfo.getName(),
-                    vsumInfo.getDescription()))
-        .toArray(VsumInfoResponseBody[]::new);
+  public List<VsumSummary> getVsumInfos() {
+    return vsumInfoRepo.findAll().stream().map(VsumInfoUseCases::toSummary).toList();
   }
 
   /** Creates and stores metadata for a new VSUM. */
-  public VsumInfoResponseBody createVsumInfo(CreateVsumRequestBody body) {
-    VsumInfo info = new VsumInfo(body.metamodelName(), body.name(), body.description());
-    return saveVsumInfoAndReturnBody(info);
+  public VsumSummary createVsumInfo(CreateVsum vsum) {
+    VsumInfo info = new VsumInfo(vsum.metamodelName(), vsum.name(), vsum.description());
+    return toSummary(vsumInfoRepo.save(info));
   }
 
   /**
@@ -39,24 +32,20 @@ public class VsumInfoUseCases {
    *
    * @throws IllegalArgumentException if no VSUM with the given id exists
    */
-  public VsumInfoResponseBody updateVsumInfo(UUID vsumId, UpdateVsumInfoRequestBody body) {
+  public VsumSummary updateVsumInfo(UUID vsumId, UpdateVsum update) {
     VsumInfo info =
         vsumInfoRepo
             .findById(vsumId)
             .orElseThrow(() -> new IllegalArgumentException("Vsum not found: " + vsumId));
 
-    info.setName(body.name());
-    info.setDescription(body.description());
+    info.setName(update.name());
+    info.setDescription(update.description());
 
-    return saveVsumInfoAndReturnBody(info);
+    return toSummary(vsumInfoRepo.save(info));
   }
 
-  private VsumInfoResponseBody saveVsumInfoAndReturnBody(VsumInfo info) {
-    VsumInfo savedInfo = vsumInfoRepo.save(info);
-    return new VsumInfoResponseBody(
-        savedInfo.getId(),
-        savedInfo.getMetaModelName(),
-        savedInfo.getName(),
-        savedInfo.getDescription());
+  private static VsumSummary toSummary(VsumInfo info) {
+    return new VsumSummary(
+        info.getId(), info.getName(), info.getDescription(), info.getMetaModelName());
   }
 }
