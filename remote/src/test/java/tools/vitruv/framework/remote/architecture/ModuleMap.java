@@ -29,6 +29,7 @@ enum ModuleMap {
           "modules.vsums.model.manager",
           "modules.vsums.model.services",
           "modules.vsums.model.wrapper",
+          "modules.vsums.queries",
           "modules.vsums.usecases.strategies",
           "modules.vsums.usecasesimpls"),
       Set.of(
