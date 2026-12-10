@@ -1,27 +1,39 @@
 package tools.vitruv.framework.remote.modules.vsums.controller;
 
-import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Duration;
 import java.util.UUID;
 import lombok.val;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.vitruv.framework.remote.helper.IntegrationTest;
 import tools.vitruv.framework.remote.modules.vsums.model.manager.VsumManager;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.CreateVsumRequestBody;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.OpenViewRequestBody;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.VsumInfoResponseBody;
 
+/**
+ * View endpoints of the Editor. Besides the walk-through in {@link #test()}, each endpoint's
+ * response body is compared as a string, so that the view use cases can move behind core-api
+ * commands (spec 006 PR 7.1, T108) without changing the JSON.
+ */
 @IntegrationTest
 class ViewControllerTest {
+  /** The global exception handler sends the exception's message as text. */
+  private static final String ERROR_CONTENT_TYPE = "text/plain;charset=UTF-8";
+
   @Autowired private MockMvc mvc;
   @Autowired private ObjectMapper objectMapper;
   @Autowired private VsumManager vsumManager;
@@ -134,6 +146,255 @@ class ViewControllerTest {
         .getContentAsString();
   }
 
+  @Test
+  void openViewReturnsItsIdAndTheResourceSet() throws Exception {
+    val selection = select(createVsum());
+
+    val response =
+        mvc.perform(openViewRequest(selection, "[\"" + selection.objectId() + "\"]"))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+            .andReturn()
+            .getResponse();
+
+    val body = lines(response.getContentAsString());
+    val id = objectMapper.readTree(body).get("id").asText();
+    assertThat(id).hasSize(36);
+    assertThat(body)
+        .isEqualTo("{\"id\":\"" + id + "\",\"resourceSet\":" + INITIAL_SERIALIZED + "}");
+  }
+
+  @Test
+  void openViewWithAnUnknownSelectorIsABadRequest() throws Exception {
+    val vsumId = createVsum();
+    val selectorId = UUID.randomUUID();
+    val request =
+        post("/v1/views")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(
+                "{\"vsumId\":\""
+                    + vsumId
+                    + "\",\"selectorId\":\""
+                    + selectorId
+                    + "\",\"selectedObjectIds\":[\""
+                    + UUID.randomUUID()
+                    + "\"]}");
+
+    mvc.perform(request)
+        .andExpect(status().isBadRequest())
+        .andExpect(content().contentType(ERROR_CONTENT_TYPE))
+        .andExpect(content().string("Selector not found: " + selectorId));
+  }
+
+  @Test
+  void openViewWithoutSelectedObjectsIsABadRequest() throws Exception {
+    val selection = select(createVsum());
+
+    mvc.perform(openViewRequest(selection, "[]"))
+        .andExpect(status().isBadRequest())
+        .andExpect(content().contentType(ERROR_CONTENT_TYPE))
+        .andExpect(
+            content().string("No selected objects found for selector: " + selection.selectorId()));
+  }
+
+  @Test
+  void openViewWithoutSelectedObjectIdsIsABadRequest() throws Exception {
+    val selection = select(createVsum());
+
+    // Before PR 7.1b, the body was the message of a NullPointerException; only the status is
+    // pinned.
+    mvc.perform(openViewRequest(selection, "null"))
+        .andExpect(status().isBadRequest())
+        .andExpect(content().contentType(ERROR_CONTENT_TYPE));
+  }
+
+  @Test
+  void openViewUsesUpTheSelector() throws Exception {
+    val selection = select(createVsum());
+    val selectedObjectIds = "[\"" + selection.objectId() + "\"]";
+    mvc.perform(openViewRequest(selection, selectedObjectIds)).andExpect(status().isOk());
+
+    mvc.perform(openViewRequest(selection, selectedObjectIds))
+        .andExpect(status().isBadRequest())
+        .andExpect(content().contentType(ERROR_CONTENT_TYPE))
+        .andExpect(content().string("Selector not found: " + selection.selectorId()));
+  }
+
+  @Test
+  void commitWithoutChangesReturnsAnEmptyArray() throws Exception {
+    val viewId = openViewId(createVsum());
+
+    mvc.perform(put("/v1/views/" + viewId).contentType(MediaType.APPLICATION_JSON).content(INITIAL))
+        .andExpect(status().isOk())
+        .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+        .andExpect(content().string("[]"));
+  }
+
+  @Test
+  void commitReturnsTheChangeAsJson() throws Exception {
+    val viewId = openViewId(createVsum());
+
+    val response =
+        mvc.perform(
+                put("/v1/views/" + viewId)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(ONE_COMPONENT_REQUEST))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+            .andReturn()
+            .getResponse();
+
+    assertThat(lines(response.getContentAsString())).isEqualTo(ONE_COMPONENT_CHANGE);
+  }
+
+  @Test
+  void commitToAnUnknownViewIsABadRequest() throws Exception {
+    val viewId = UUID.randomUUID();
+
+    mvc.perform(put("/v1/views/" + viewId).contentType(MediaType.APPLICATION_JSON).content("[]"))
+        .andExpect(status().isBadRequest())
+        .andExpect(content().contentType(ERROR_CONTENT_TYPE))
+        .andExpect(content().string("View not found: " + viewId));
+  }
+
+  @Test
+  void applyUpdateReturnsTheUpdatedResourceSet() throws Exception {
+    val viewId = openViewId(createVsum());
+    mvc.perform(
+            put("/v1/views/" + viewId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(ONE_COMPONENT_REQUEST))
+        .andExpect(status().isOk());
+
+    val response =
+        mvc.perform(post("/v1/views/" + viewId + "/apply-update"))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+            .andReturn()
+            .getResponse();
+
+    assertThat(lines(response.getContentAsString())).isEqualTo(ONE_COMPONENT_SERIALIZED);
+  }
+
+  @Test
+  void applyUpdateOfAnUnknownViewIsABadRequest() throws Exception {
+    val viewId = UUID.randomUUID();
+
+    mvc.perform(post("/v1/views/" + viewId + "/apply-update"))
+        .andExpect(status().isBadRequest())
+        .andExpect(content().contentType(ERROR_CONTENT_TYPE))
+        .andExpect(content().string("View not found: " + viewId));
+  }
+
+  @Test
+  void asyncApplyUpdateReturnsOnlyTheTaskId() throws Exception {
+    val viewId = openViewId(createVsum());
+
+    val body =
+        mvc.perform(post("/v1/views/" + viewId + "/apply-update/async"))
+            .andExpect(status().isAccepted())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+
+    val taskId = objectMapper.readTree(body).get("taskId").asText();
+    assertThat(taskId).hasSize(36);
+    assertThat(body).isEqualTo("{\"taskId\":\"" + taskId + "\"}");
+    awaitTask(taskId);
+  }
+
+  @Test
+  void asyncApplyUpdateOfAnUnknownViewIsABadRequest() throws Exception {
+    val viewId = UUID.randomUUID();
+
+    mvc.perform(post("/v1/views/" + viewId + "/apply-update/async"))
+        .andExpect(status().isBadRequest())
+        .andExpect(content().contentType(ERROR_CONTENT_TYPE))
+        .andExpect(content().string("View not found: " + viewId));
+  }
+
+  @Test
+  void closeViewHasAnEmptyBodyAndClosesTheView() throws Exception {
+    val viewId = openViewId(createVsum());
+
+    mvc.perform(delete("/v1/views/" + viewId))
+        .andExpect(status().isOk())
+        .andExpect(content().string(""));
+
+    mvc.perform(post("/v1/views/" + viewId + "/apply-update"))
+        .andExpect(status().isBadRequest())
+        .andExpect(content().string("View not found: " + viewId));
+  }
+
+  @Test
+  void closeOfAnUnknownViewSucceeds() throws Exception {
+    mvc.perform(delete("/v1/views/" + UUID.randomUUID()))
+        .andExpect(status().isOk())
+        .andExpect(content().string(""));
+  }
+
+  /** A selector of the default view type and the id of its selectable {@code System} object. */
+  private record Selection(UUID vsumId, UUID selectorId, String objectId) {}
+
+  private Selection select(UUID vsumId) throws Exception {
+    val body =
+        mvc.perform(post("/v1/vsums/" + vsumId + "/view-types/default/selectors"))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    val selector = objectMapper.readTree(body);
+    val objects = selector.get("selectableObjects");
+    val system = objects.get(0).get("eClass").asText().contains("System") ? 0 : 1;
+    return new Selection(
+        vsumId,
+        UUID.fromString(selector.get("id").asText()),
+        objects.get(system).get("_id").asText());
+  }
+
+  private static MockHttpServletRequestBuilder openViewRequest(
+      Selection selection, String selectedObjectIds) {
+    return post("/v1/views")
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(
+            "{\"vsumId\":\""
+                + selection.vsumId()
+                + "\",\"selectorId\":\""
+                + selection.selectorId()
+                + "\",\"selectedObjectIds\":"
+                + selectedObjectIds
+                + "}");
+  }
+
+  private UUID openViewId(UUID vsumId) throws Exception {
+    return UUID.fromString(objectMapper.readTree(openView(vsumId)).get("id").asText());
+  }
+
+  /** Waits until the task has finished, so that it does not run into the next test. */
+  private void awaitTask(String taskId) {
+    val state =
+        await()
+            .atMost(Duration.ofSeconds(30))
+            .until(() -> taskState(taskId), finished -> !"RUNNING".equals(finished));
+    assertThat(state).isEqualTo("COMPLETED");
+  }
+
+  private String taskState(String taskId) throws Exception {
+    val body =
+        mvc.perform(get("/v1/tasks/" + taskId))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    return objectMapper.readTree(body).get("state").asText();
+  }
+
+  /** The EMF serializer pretty-prints with the platform's line separator. */
+  private static String lines(String body) {
+    return body.replace("\r\n", "\n");
+  }
+
   private static final String INITIAL =
       """
       [ {
@@ -144,6 +405,78 @@ class ViewControllerTest {
         }
       } ]
       """;
+
+  /** {@link #INITIAL} as the EMF serializer writes it. */
+  private static final String INITIAL_SERIALIZED =
+      """
+      [ {
+        "uri" : "/example.model",
+        "content" : {
+          "eClass" : "http://vitruv.tools/methodologisttemplate/model#//System",
+          "_id" : "/"
+        }
+      } ]""";
+
+  private static final String ONE_COMPONENT_REQUEST =
+      """
+      [{"uri":"/example.model","content":{\
+      "eClass":"http://vitruv.tools/methodologisttemplate/model#//System","_id":"/",\
+      "components":[{"name":"First Component"}]}}]""";
+
+  /** The change of {@link #ONE_COMPONENT_REQUEST}; {@code newValue} is the serialized name. */
+  private static final String ONE_COMPONENT_CHANGE =
+      """
+      {
+        "changeType" : "COMPOSITE",
+        "vChanges" : [ {
+          "changeType" : "TRANSACTIONAL",
+          "eChanges" : [ {
+            "eClass" : "http://vitruv.tools/metamodels/change/atomic/2.0#//eobject/CreateEObject",
+            "_id" : null,
+            "affectedElement" : "cache:/0",
+            "affectedEObjectType" : {
+              "eClass" : "http://www.eclipse.org/emf/2002/Ecore#//EClass",
+              "$ref" : "http://vitruv.tools/methodologisttemplate/model#//Component"
+            }
+          }, {
+            "eClass" : "http://vitruv.tools/metamodels/change/atomic/2.0#//feature/reference/\
+      InsertEReference",
+            "_id" : null,
+            "affectedFeature" : {
+              "eClass" : "http://www.eclipse.org/emf/2002/Ecore#//EReference",
+              "$ref" : "http://vitruv.tools/methodologisttemplate/model#//System/components"
+            },
+            "affectedElement" : "/example.model#/0",
+            "newValue" : "cache:/0"
+          }, {
+            "eClass" : "http://vitruv.tools/metamodels/change/atomic/2.0#//feature/attribute/\
+      ReplaceSingleValuedEAttribute",
+            "_id" : null,
+            "affectedFeature" : {
+              "eClass" : "http://www.eclipse.org/emf/2002/Ecore#//EAttribute",
+              "$ref" : "http://vitruv.tools/methodologisttemplate/model#//Component/name"
+            },
+            "affectedElement" : "/example.model#/0/@components.0",
+            "newValue" : "ACED000574000F466972737420436F6D706F6E656E74"
+          } ],
+          "uInteractions" : [ ]
+        } ]
+      }""";
+
+  /** The resource set after {@link #ONE_COMPONENT_REQUEST}, as the EMF serializer writes it. */
+  private static final String ONE_COMPONENT_SERIALIZED =
+      """
+      [ {
+        "uri" : "/example.model",
+        "content" : {
+          "eClass" : "http://vitruv.tools/methodologisttemplate/model#//System",
+          "_id" : "/",
+          "components" : [ {
+            "_id" : "//@components.0",
+            "name" : "First Component"
+          } ]
+        }
+      } ]""";
 
   private static final String FIRST_UPDATE_REQUEST =
       """
