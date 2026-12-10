@@ -8,6 +8,7 @@ import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -18,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.vitruv.framework.remote.helper.IntegrationTest;
@@ -64,6 +66,18 @@ class UserProfileControllerTest {
         .andExpect(jsonPath("$[0].email").value(nullValue()))
         .andExpect(jsonPath("$[0].metamodels", empty()))
         .andExpect(jsonPath("$[0].profileToken").value(nullValue()));
+  }
+
+  @Test
+  void listsTheKnowledgeMetamodelsOfTheTestProviders() throws Exception {
+    mvc.perform(get("/v1/users/knowledge-metamodels"))
+        .andExpect(status().isOk())
+        .andExpect(
+            content()
+                .json(
+                    "[{\"name\":\"model\",\"label\":\"Model\"},"
+                        + "{\"name\":\"model2\",\"label\":\"Model2\"}]",
+                    JsonCompareMode.STRICT));
   }
 
   @Test
