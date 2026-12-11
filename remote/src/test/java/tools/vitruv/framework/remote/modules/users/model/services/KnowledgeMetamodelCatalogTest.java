@@ -34,6 +34,16 @@ class KnowledgeMetamodelCatalogTest {
     public List<EcorePackageInfo> ecorePackagesOf(String provider) {
       return PACKAGES.stream().filter(p -> p.provider().equals(provider)).toList();
     }
+
+    @Override
+    public List<String> list() {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public String ecoreModels(String name) {
+      throw new UnsupportedOperationException();
+    }
   }
 
   @Test
