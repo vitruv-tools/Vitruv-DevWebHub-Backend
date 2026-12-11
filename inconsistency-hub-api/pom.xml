@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>tools.vitruv</groupId>
+    <artifactId>tools.vitruv.devWebHub.backend</artifactId>
+    <version>4.0.2-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>tools.vitruv.devWebHub.backend.inconsistency-hub-api</artifactId>
+
+  <name>Vitruv DevWebHub Inconsistency Hub API</name>
+  <description>In-process contract of the Inconsistency Hub for other features: the item lookup and the item response (spec 006)</description>
+
+  <!-- Only records, enums and JDK types cross this contract; it may depend on platform-commons only (spec 006 contracts/module-rules.md). -->
+</project>
