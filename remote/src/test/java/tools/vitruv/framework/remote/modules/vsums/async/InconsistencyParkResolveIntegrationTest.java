@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -34,6 +35,18 @@ class InconsistencyParkResolveIntegrationTest {
   private static final String CONFIRMATION_MESSAGE = "Hub park resolve test?";
   private static final String CONFIRMED_RESULT = "[{\"uri\":\"/park-resolve-test\"}]";
 
+  /** Today's body of {@code POST /v1/tasks/{taskId}/inconsistent}, ids and time as placeholders. */
+  private static final String PARK_RESPONSE =
+      """
+      {"id":"<item>","vsumId":"<vsum>","taskId":"<task>","viewId":"<view>",\
+      "vsumName":"Park Hub Test Vsum","metamodelName":"SystemRootVsum",\
+      "title":"Hub park resolve test?","message":"Hub park resolve test?",\
+      "interaction":{"eClass":\
+      "http://vitruv.tools/metamodels/change/interaction/1.0#//ConfirmationUserInteraction",\
+      "message":"Hub park resolve test?"},"state":"OPEN","createdAt":"<createdAt>",\
+      "resolvedAt":null,"resolvedBy":null,"resolutionChoice":null,"resolutionComment":null,\
+      "involvedMetamodels":["model","model2"]}""";
+
   @Autowired MockMvc mvc;
 
   @Autowired ObjectMapper objectMapper;
@@ -46,7 +59,8 @@ class InconsistencyParkResolveIntegrationTest {
 
   @Test
   void parkResolveAndCommentRoundTrip() throws Exception {
-    val viewId = openViewAndGetId(createVsum());
+    val vsumId = createVsum();
+    val viewId = openViewAndGetId(vsumId);
     val taskId = UUID.randomUUID();
     taskRegistry.register(taskId, viewId);
 
@@ -65,6 +79,7 @@ class InconsistencyParkResolveIntegrationTest {
             .getContentAsString();
 
     val inconsistencyId = objectMapper.readTree(parkBody).get("id").asText();
+    assertParkResponse(parkBody, inconsistencyId, vsumId, taskId, viewId);
 
     mvc.perform(get("/v1/inconsistencies/" + inconsistencyId + "/model"))
         .andExpect(status().isOk())
@@ -214,6 +229,24 @@ class InconsistencyParkResolveIntegrationTest {
 
     taskRegistry.markInconsistent(taskId);
     worker.join(2_000);
+  }
+
+  /**
+   * Compares the whole body of {@code POST /v1/tasks/{taskId}/inconsistent} with today's response;
+   * the ids become placeholders and the creation time must be an instant.
+   */
+  private void assertParkResponse(
+      String body, String inconsistencyId, UUID vsumId, UUID taskId, UUID viewId)
+      throws Exception {
+    val createdAt = objectMapper.readTree(body).get("createdAt").asText();
+    assertThat(Instant.parse(createdAt)).isBeforeOrEqualTo(Instant.now());
+    val normalized =
+        body.replace(inconsistencyId, "<item>")
+            .replace(vsumId.toString(), "<vsum>")
+            .replace(taskId.toString(), "<task>")
+            .replace(viewId.toString(), "<view>")
+            .replace(createdAt, "<createdAt>");
+    assertThat(normalized).isEqualTo(PARK_RESPONSE);
   }
 
   private void runConfirmationWorker(UUID taskId) {
