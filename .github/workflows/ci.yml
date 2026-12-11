@@ -189,7 +189,7 @@ jobs:
         uses: actions/checkout@v7.0.1
 
       - name: Run checkstyle
-        uses: dbelyaev/action-checkstyle@29033e5cb5374c366d720732c5a7ff81203f022d # v4.7.1
+        uses: dbelyaev/action-checkstyle@216fa9ea95cf52f8e55e9f0bfdd04afcd5923d97 # v4.8.0
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           reporter: github-pr-review
