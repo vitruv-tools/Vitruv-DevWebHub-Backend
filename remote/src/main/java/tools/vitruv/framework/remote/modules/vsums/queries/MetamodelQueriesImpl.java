@@ -15,11 +15,14 @@ import org.springframework.stereotype.Service;
 import tools.vitruv.framework.remote.config.VsumProperties;
 import tools.vitruv.framework.remote.coreapi.queries.EcorePackageInfo;
 import tools.vitruv.framework.remote.coreapi.queries.MetamodelQueries;
+import tools.vitruv.framework.remote.modules.vsums.model.manager.VsumProviderManager;
+import tools.vitruv.framework.remote.modules.vsums.model.services.EcoreModelLoader;
 
 /**
- * Scans {@code <vsumProvidersDir>/<provider>/ecore-models/*.ecore} for the root package of each
- * file. A provider's packages are cached until an {@code .ecore} file in its folder is added,
- * removed, or changes size or last-modified time.
+ * Lists the providers through {@link VsumProviderManager} and loads Ecore models through {@link
+ * EcoreModelLoader}. Scans {@code <vsumProvidersDir>/<provider>/ecore-models/*.ecore} for the root
+ * package of each file. A provider's packages are cached until an {@code .ecore} file in its
+ * folder is added, removed, or changes size or last-modified time.
  */
 @Service
 @RequiredArgsConstructor
@@ -30,9 +33,26 @@ public class MetamodelQueriesImpl implements MetamodelQueries {
   private static final Pattern NS_URI = Pattern.compile("\\snsURI=\"([^\"]*)\"");
 
   private final VsumProperties vsumProperties;
+  private final VsumProviderManager vsumProviderManager;
+  private final EcoreModelLoader ecoreModelLoader;
   private final ConcurrentHashMap<Path, CachedPackages> packageCache = new ConcurrentHashMap<>();
 
   private record CachedPackages(long stamp, List<EcorePackageInfo> packages) {}
+
+  /**
+   * {@inheritDoc}
+   *
+   * <p>Loads the providers again on each call.
+   */
+  @Override
+  public List<String> list() {
+    return List.of(vsumProviderManager.getMetamodelNames());
+  }
+
+  @Override
+  public String ecoreModels(String name) {
+    return ecoreModelLoader.loadEcoreModels(name);
+  }
 
   @Override
   public List<EcorePackageInfo> installedEcorePackages() {

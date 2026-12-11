@@ -102,7 +102,8 @@ class MetamodelQueriesImplTest {
   }
 
   private static MetamodelQueriesImpl queries(Path providersDir) {
-    return new MetamodelQueriesImpl(new VsumProperties(providersDir.toString(), null, null, null));
+    return new MetamodelQueriesImpl(
+        new VsumProperties(providersDir.toString(), null, null, null), null, null);
   }
 
   private static List<String> names(List<EcorePackageInfo> packages) {
