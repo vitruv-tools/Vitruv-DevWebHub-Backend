@@ -19,6 +19,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import tools.vitruv.framework.remote.helper.IntegrationTest;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.OpenInconsistency;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.OpenInconsistencyRepo;
@@ -121,6 +122,27 @@ class CommentMentionsControllerTest {
   }
 
   @Test
+  void profileChangesReachTagsWithoutWaitingForTheCache() throws Exception {
+    OpenInconsistency inconsistency = saveInconsistency();
+    // Caches the tag index while no user hedy exists; no other test signs in as hedy.
+    postComment(inconsistency, "@hedy first").andExpect(jsonPath("$.mentions", empty()));
+
+    String hedyToken = signIn("hedy", "Hedy Lamarr");
+    postComment(inconsistency, "@hedy second")
+        .andExpect(jsonPath("$.mentions", hasSize(1)))
+        .andExpect(jsonPath("$.mentions[0].label").value("Hedy Lamarr"));
+
+    mvc.perform(
+            post("/v1/users/session")
+                .header("X-Profile-Token", hedyToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\":\"hedy\",\"displayName\":\"Hedy Kiesler\"}"))
+        .andExpect(status().isOk());
+    mvc.perform(get(commentsUrl(inconsistency)))
+        .andExpect(jsonPath("$[1].mentions[0].label").value("Hedy Kiesler"));
+  }
+
+  @Test
   void aMetamodelNameCannotBecomeAUsername() throws Exception {
     mvc.perform(
             post("/v1/users/session")
@@ -131,6 +153,15 @@ class CommentMentionsControllerTest {
 
   private static String commentsUrl(OpenInconsistency inconsistency) {
     return "/v1/inconsistencies/" + inconsistency.getId() + "/comments";
+  }
+
+  private ResultActions postComment(OpenInconsistency inconsistency, String body)
+      throws Exception {
+    return mvc.perform(
+            post(commentsUrl(inconsistency))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"author\":\"ada\",\"body\":\"" + body + "\"}"))
+        .andExpect(status().isCreated());
   }
 
   private String signIn(String username, String displayName) throws Exception {
