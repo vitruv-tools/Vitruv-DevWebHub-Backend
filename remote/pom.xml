@@ -38,6 +38,11 @@
       <artifactId>tools.vitruv.devWebHub.backend.inconsistency-hub-api</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <dependency>
+      <groupId>${project.groupId}</groupId>
+      <artifactId>tools.vitruv.devWebHub.backend.identity</artifactId>
+      <version>${project.version}</version>
+    </dependency>
 
     <!-- Vitruvius dependencies -->
     <dependency>
