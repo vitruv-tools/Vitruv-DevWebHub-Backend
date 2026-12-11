@@ -19,8 +19,8 @@ enum ModuleMap {
       Set.of("common", "common.apm", "common.entities", "common.utils.."),
       Set.of("config.GlobalExceptionHandler")),
   CORE_API("core-api", Set.of("coreapi.."), Set.of()),
-  // The other two API modules have no classes yet; spec 006 steps 5 and 6 add them.
-  IDENTITY_API("identity-api", Set.of(), Set.of()),
+  IDENTITY_API("identity-api", Set.of("identityapi.."), Set.of()),
+  // No classes yet; spec 006 step 6 adds them.
   INCONSISTENCY_HUB_API("inconsistency-hub-api", Set.of(), Set.of()),
   VSUM_CORE(
       "vsum-core",
