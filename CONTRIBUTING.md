@@ -23,9 +23,17 @@
 
 ## Releases
 
+Releases use semantic versions, starting at 1.0.0. The tag `vMAJOR.MINOR.PATCH` on `main` is the only version; the versions in `pom.xml` are not bumped, so the attached JAR keeps the pom version in its name.
+
+- **MAJOR**: an incompatible change of the REST contract (`VitruviusServer-openapi.yaml`), of configuration keys or of stored data.
+- **MINOR**: new behaviour, and the completion of a spec.
+- **PATCH**: fixes and changes without new behaviour.
+
+Releases are cut on demand:
+
 1. Open a pull request from `develop` to `main`, titled "Release <version>".
 2. Merge it with a **merge commit**, not rebase or squash. `main` then contains the commits of `develop` unchanged, and the next release pull request has no conflicts.
-3. Publish a GitHub release from `main`. The workflow `release.yml` verifies the build and attaches the JAR to the release.
+3. Publish a GitHub release from `main` with the tag `v<version>` and hand-written release notes: new features and fixes. The workflow `release.yml` verifies the build and attaches the JAR to the release.
 
 ## Hotfixes
 
