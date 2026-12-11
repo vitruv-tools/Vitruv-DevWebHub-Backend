@@ -151,7 +151,11 @@ class InconsistencyParkResolveIntegrationTest {
     worker2.start();
     pollUntilState(taskId2, TaskState.WAITING_USER_INTERACTION);
 
-    mvc.perform(post("/v1/tasks/" + taskId2 + "/inconsistent")).andExpect(status().isConflict());
+    mvc.perform(post("/v1/tasks/" + taskId2 + "/inconsistent"))
+        .andExpect(status().isConflict())
+        .andExpect(content().contentType("text/plain;charset=UTF-8"))
+        .andExpect(
+            content().string("VSUM already has an open inconsistency (task " + taskId1 + ")"));
 
     taskRegistry.markInconsistent(taskId1);
     taskRegistry.markInconsistent(taskId2);
