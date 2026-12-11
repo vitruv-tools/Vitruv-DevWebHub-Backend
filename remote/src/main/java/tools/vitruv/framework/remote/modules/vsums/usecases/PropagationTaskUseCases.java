@@ -16,18 +16,20 @@ import tools.vitruv.change.interaction.UserInteractionBase;
 import tools.vitruv.framework.remote.coreapi.ParkResult;
 import tools.vitruv.framework.remote.coreapi.ParkedPropagation;
 import tools.vitruv.framework.remote.coreapi.ParkingHandler;
+import tools.vitruv.framework.remote.coreapi.commands.TaskCommands;
+import tools.vitruv.framework.remote.coreapi.commands.TaskState;
+import tools.vitruv.framework.remote.coreapi.commands.TaskStatus;
 import tools.vitruv.framework.remote.modules.vsums.async.AsyncTaskState;
 import tools.vitruv.framework.remote.modules.vsums.async.AsyncTaskStatus;
 import tools.vitruv.framework.remote.modules.vsums.async.PropagationTaskRegistry;
 import tools.vitruv.framework.remote.modules.vsums.model.manager.ViewManager;
 import tools.vitruv.framework.remote.modules.vsums.model.services.ViewService;
 import tools.vitruv.framework.remote.modules.vsums.model.wrapper.ViewWrapper;
-import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.PropagationTaskStatusResponse;
 
-/** Use cases for querying asynchronous propagation tasks and answering their user interactions. */
+/** The task commands of the core: task status, answers to user interactions, and parking. */
 @Service
 @RequiredArgsConstructor
-public class PropagationTaskUseCases {
+public class PropagationTaskUseCases implements TaskCommands {
 
   private final PropagationTaskRegistry taskRegistry;
   private final ViewManager viewManager;
@@ -35,13 +37,14 @@ public class PropagationTaskUseCases {
   private final ParkingHandler parkingHandler;
 
   /**
-   * Returns the status of the given propagation task, including a pending interaction or result.
+   * {@inheritDoc}
    *
    * @throws ResponseStatusException with status 404 if the task does not exist
    */
-  public PropagationTaskStatusResponse getTaskStatus(UUID taskId) {
+  @Override
+  public TaskStatus status(UUID taskId) {
     AsyncTaskStatus status = getTaskOrThrow(taskId);
-    return toResponse(status);
+    return toStatus(status);
   }
 
   /**
@@ -50,7 +53,8 @@ public class PropagationTaskUseCases {
    * @throws ResponseStatusException with status 404 if the task or its view does not exist, 409 if
    *     the task is not waiting for user interaction, or 400 if the JSON is invalid
    */
-  public void submitInteraction(UUID taskId, String interactionJson) {
+  @Override
+  public void answer(UUID taskId, String interactionJson) {
     AsyncTaskStatus status = getTaskOrThrow(taskId);
 
     if (status.getState() != AsyncTaskState.WAITING_USER_INTERACTION) {
@@ -83,8 +87,11 @@ public class PropagationTaskUseCases {
    * the prompt so the hub can resolve it later.
    *
    * @return the id of the item the parking handler created
+   * @throws ResponseStatusException with status 404 if the task or its view does not exist, or 409
+   *     if the task is not waiting for user interaction
    */
-  public UUID parkAsInconsistency(UUID taskId) {
+  @Override
+  public UUID park(UUID taskId) {
     AsyncTaskStatus status = getTaskOrThrow(taskId);
 
     if (status.getState() != AsyncTaskState.WAITING_USER_INTERACTION) {
@@ -151,7 +158,7 @@ public class PropagationTaskUseCases {
     return status;
   }
 
-  private PropagationTaskStatusResponse toResponse(AsyncTaskStatus status) {
+  private TaskStatus toStatus(AsyncTaskStatus status) {
     Map<String, Object> interactionPayload = null;
     String resultJson = null;
 
@@ -171,10 +178,10 @@ public class PropagationTaskUseCases {
       }
     }
 
-    return new PropagationTaskStatusResponse(
+    return new TaskStatus(
         status.getTaskId(),
         status.getViewId(),
-        status.getState(),
+        TaskState.valueOf(status.getState().name()),
         status.getCreatedAt(),
         status.getCompletedAt(),
         status.getErrorMessage(),

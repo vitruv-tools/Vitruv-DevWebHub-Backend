@@ -13,8 +13,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.vitruv.framework.remote.coreapi.commands.TaskState;
 import tools.vitruv.framework.remote.helper.IntegrationTest;
-import tools.vitruv.framework.remote.modules.vsums.async.AsyncTaskState;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.CreateVsumRequestBody;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.OpenViewRequestBody;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.PropagationTaskStatusResponse;
@@ -81,15 +81,15 @@ class AsyncPropagationControllerTest {
               .getContentAsString();
 
       finalStatus = objectMapper.readValue(statusBody, PropagationTaskStatusResponse.class);
-      if (finalStatus.state() == AsyncTaskState.COMPLETED
-          || finalStatus.state() == AsyncTaskState.FAILED) {
+      if (finalStatus.state() == TaskState.COMPLETED
+          || finalStatus.state() == TaskState.FAILED) {
         break;
       }
       Thread.sleep(100);
     }
 
     assertThat(finalStatus).isNotNull();
-    assertThat(finalStatus.state()).isEqualTo(AsyncTaskState.COMPLETED);
+    assertThat(finalStatus.state()).isEqualTo(TaskState.COMPLETED);
     assertThat(finalStatus.result()).isNotBlank();
     val resultArray = objectMapper.readTree(finalStatus.result());
     assertThat(resultArray.isArray()).isTrue();

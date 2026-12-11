@@ -2,10 +2,12 @@ package tools.vitruv.framework.remote.modules.vsums.async;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Arrays;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import tools.vitruv.change.interaction.ConfirmationUserInteraction;
 import tools.vitruv.change.interaction.InteractionFactory;
+import tools.vitruv.framework.remote.coreapi.commands.TaskState;
 
 /**
  * Non-threaded state transitions and edge cases for {@link AsyncTaskStatus}. Concurrency /
@@ -23,6 +25,13 @@ class AsyncTaskStatusStateTest {
         InteractionFactory.eINSTANCE.createConfirmationUserInteraction();
     interaction.setMessage("Proceed?");
     return interaction;
+  }
+
+  /** The core maps its states to the core-api ones by name. */
+  @Test
+  void statesHaveTheNamesOfTheCoreApiStates() {
+    assertThat(Arrays.stream(AsyncTaskState.values()).map(Enum::name))
+        .containsExactly(Arrays.stream(TaskState.values()).map(Enum::name).toArray(String[]::new));
   }
 
   @Test

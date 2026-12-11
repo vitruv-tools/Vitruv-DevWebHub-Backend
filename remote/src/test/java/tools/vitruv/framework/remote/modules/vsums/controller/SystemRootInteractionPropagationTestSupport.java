@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit;
 import lombok.val;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import tools.vitruv.framework.remote.modules.vsums.async.AsyncTaskState;
+import tools.vitruv.framework.remote.coreapi.commands.TaskState;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.CreateVsumRequestBody;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.OpenViewRequestBody;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.PropagationTaskStatusResponse;
@@ -193,7 +193,7 @@ final class SystemRootInteractionPropagationTestSupport {
         .andExpect(status().isNoContent());
 
     // After an invalid free-text answer the worker briefly returns to RUNNING, then WAITING again.
-    return pollUntilState(taskId, AsyncTaskState.WAITING_USER_INTERACTION);
+    return pollUntilState(taskId, TaskState.WAITING_USER_INTERACTION);
   }
 
   PropagationTaskStatusResponse submitInteractionAndWaitForCompletion(
@@ -213,10 +213,10 @@ final class SystemRootInteractionPropagationTestSupport {
                 .content(responseJson))
         .andExpect(status().isNoContent());
 
-    return pollUntilState(taskId, AsyncTaskState.COMPLETED);
+    return pollUntilState(taskId, TaskState.COMPLETED);
   }
 
-  PropagationTaskStatusResponse pollUntilState(UUID taskId, AsyncTaskState expectedState)
+  PropagationTaskStatusResponse pollUntilState(UUID taskId, TaskState expectedState)
       throws Exception {
     PropagationTaskStatusResponse status = null;
     for (int attempt = 0; attempt < 120; attempt++) {
@@ -231,12 +231,12 @@ final class SystemRootInteractionPropagationTestSupport {
       if (status.state() == expectedState) {
         return status;
       }
-      if (status.state() == AsyncTaskState.FAILED) {
+      if (status.state() == TaskState.FAILED) {
         throw new AssertionError("Propagation failed: " + status.error());
       }
       // Unexpected terminal state while waiting for a dialog.
-      if (expectedState == AsyncTaskState.WAITING_USER_INTERACTION
-          && status.state() == AsyncTaskState.COMPLETED) {
+      if (expectedState == TaskState.WAITING_USER_INTERACTION
+          && status.state() == TaskState.COMPLETED) {
         throw new AssertionError(
             "Task " + taskId + " completed without reaching WAITING_USER_INTERACTION");
       }
@@ -254,7 +254,7 @@ final class SystemRootInteractionPropagationTestSupport {
   }
 
   PropagationTaskStatusResponse waitForInteraction(UUID taskId) throws Exception {
-    return pollUntilState(taskId, AsyncTaskState.WAITING_USER_INTERACTION);
+    return pollUntilState(taskId, TaskState.WAITING_USER_INTERACTION);
   }
 
   private String findResourceUri(JsonNode view, String eClassFragment) {

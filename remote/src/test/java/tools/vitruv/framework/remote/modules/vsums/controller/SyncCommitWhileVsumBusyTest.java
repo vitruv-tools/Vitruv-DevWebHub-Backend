@@ -16,8 +16,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.vitruv.framework.remote.coreapi.commands.TaskState;
 import tools.vitruv.framework.remote.helper.IntegrationTest;
-import tools.vitruv.framework.remote.modules.vsums.async.AsyncTaskState;
 import tools.vitruv.framework.remote.modules.vsums.async.PropagationOrdering;
 import tools.vitruv.framework.remote.modules.vsums.async.PropagationTaskRegistry;
 import tools.vitruv.framework.remote.modules.vsums.async.ServerInteractionResultProvider;
@@ -96,7 +96,7 @@ class SyncCommitWhileVsumBusyTest {
     val taskId = UUID.randomUUID();
     taskRegistry.register(taskId, viewId);
     propagationOrdering.submit(vsumId, taskId, () -> runConfirmationWorker(taskId));
-    pollUntilState(taskId, AsyncTaskState.WAITING_USER_INTERACTION);
+    pollUntilState(taskId, TaskState.WAITING_USER_INTERACTION);
     return taskId;
   }
 
@@ -113,7 +113,7 @@ class SyncCommitWhileVsumBusyTest {
 
   /** Answers the pending question so the worker thread ends and the VSUM queue drains. */
   private void answer(UUID taskId) throws Exception {
-    val waiting = pollUntilState(taskId, AsyncTaskState.WAITING_USER_INTERACTION);
+    val waiting = pollUntilState(taskId, TaskState.WAITING_USER_INTERACTION);
     val response = new HashMap<>(waiting.interaction());
     response.put("confirmed", true);
     mvc.perform(
@@ -121,10 +121,10 @@ class SyncCommitWhileVsumBusyTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(response)))
         .andExpect(status().isNoContent());
-    pollUntilState(taskId, AsyncTaskState.COMPLETED);
+    pollUntilState(taskId, TaskState.COMPLETED);
   }
 
-  private PropagationTaskStatusResponse pollUntilState(UUID taskId, AsyncTaskState expectedState) {
+  private PropagationTaskStatusResponse pollUntilState(UUID taskId, TaskState expectedState) {
     return await()
         .atMost(Duration.ofSeconds(5))
         .pollInterval(Duration.ofMillis(100))

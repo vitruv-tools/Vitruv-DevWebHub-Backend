@@ -13,27 +13,28 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import tools.vitruv.framework.remote.coreapi.commands.TaskCommands;
+import tools.vitruv.framework.remote.coreapi.commands.TaskStatus;
 import tools.vitruv.framework.remote.hubapi.InconsistencyItems;
-import tools.vitruv.framework.remote.modules.vsums.usecases.PropagationTaskUseCases;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.OpenInconsistencyResponse;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.PropagationTaskStatusResponse;
 
 /**
  * REST endpoints for polling asynchronous propagation tasks and answering their user
- * interactions.
+ * interactions. The operations are delegated to the core through {@link TaskCommands}.
  */
 @RestController
 @RequestMapping("/v1/tasks")
 @RequiredArgsConstructor
 public class PropagationTaskController {
 
-  private final PropagationTaskUseCases propagationTaskUseCases;
+  private final TaskCommands taskCommands;
   private final InconsistencyItems inconsistencyItems;
 
   /** Returns the status of the given propagation task. */
   @GetMapping("/{taskId}")
   public PropagationTaskStatusResponse getTaskStatus(@PathVariable UUID taskId) {
-    return propagationTaskUseCases.getTaskStatus(taskId);
+    return toResponse(taskCommands.status(taskId));
   }
 
   /**
@@ -44,7 +45,7 @@ public class PropagationTaskController {
   @PostMapping("/{taskId}/interaction")
   @ResponseStatus(NO_CONTENT)
   public void submitInteraction(@PathVariable UUID taskId, @RequestBody String interactionJson) {
-    propagationTaskUseCases.submitInteraction(taskId, interactionJson);
+    taskCommands.answer(taskId, interactionJson);
   }
 
   /**
@@ -53,12 +54,24 @@ public class PropagationTaskController {
    */
   @PostMapping("/{taskId}/inconsistent")
   public OpenInconsistencyResponse parkAsInconsistency(@PathVariable UUID taskId) {
-    UUID itemId = propagationTaskUseCases.parkAsInconsistency(taskId);
+    UUID itemId = taskCommands.park(taskId);
     return inconsistencyItems
         .get(itemId)
         .orElseThrow(
             () ->
                 new ResponseStatusException(
                     HttpStatus.NOT_FOUND, "Inconsistency not found: " + itemId));
+  }
+
+  private static PropagationTaskStatusResponse toResponse(TaskStatus status) {
+    return new PropagationTaskStatusResponse(
+        status.taskId(),
+        status.viewId(),
+        status.state(),
+        status.createdAt(),
+        status.completedAt(),
+        status.error(),
+        status.interaction(),
+        status.result());
   }
 }

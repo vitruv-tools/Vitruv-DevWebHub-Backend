@@ -10,8 +10,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import tools.vitruv.framework.remote.coreapi.commands.TaskCommands;
 import tools.vitruv.framework.remote.hubapi.InconsistencyItems;
-import tools.vitruv.framework.remote.modules.vsums.usecases.PropagationTaskUseCases;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.OpenInconsistencyResponse;
 
 /**
@@ -22,15 +22,15 @@ class PropagationTaskControllerParkTest {
 
   private final UUID taskId = UUID.randomUUID();
   private final UUID itemId = UUID.randomUUID();
-  private final PropagationTaskUseCases useCases = mock(PropagationTaskUseCases.class);
+  private final TaskCommands commands = mock(TaskCommands.class);
   private final InconsistencyItems items = mock(InconsistencyItems.class);
   private final PropagationTaskController controller =
-      new PropagationTaskController(useCases, items);
+      new PropagationTaskController(commands, items);
 
   @Test
   void returnsTheItemOfTheHub() {
     OpenInconsistencyResponse item = mock(OpenInconsistencyResponse.class);
-    when(useCases.parkAsInconsistency(taskId)).thenReturn(itemId);
+    when(commands.park(taskId)).thenReturn(itemId);
     when(items.get(itemId)).thenReturn(Optional.of(item));
 
     assertThat(controller.parkAsInconsistency(taskId)).isSameAs(item);
@@ -38,7 +38,7 @@ class PropagationTaskControllerParkTest {
 
   @Test
   void answersNotFoundWhenTheHubHasNoSuchItem() {
-    when(useCases.parkAsInconsistency(taskId)).thenReturn(itemId);
+    when(commands.park(taskId)).thenReturn(itemId);
     when(items.get(itemId)).thenReturn(Optional.empty());
 
     assertThatThrownBy(() -> controller.parkAsInconsistency(taskId))
