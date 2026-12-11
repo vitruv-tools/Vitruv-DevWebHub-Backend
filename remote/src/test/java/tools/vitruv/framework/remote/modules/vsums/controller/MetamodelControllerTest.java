@@ -1,17 +1,25 @@
 package tools.vitruv.framework.remote.modules.vsums.controller;
 
-import static org.hamcrest.Matchers.hasItem;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import lombok.val;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.vitruv.framework.remote.helper.IntegrationTest;
 
+/**
+ * Metamodel endpoints of the Editor, pinned so that they can move behind {@code MetamodelQueries}
+ * (spec 006 PR 7.1, T108) without changing the JSON.
+ */
 @IntegrationTest
 class MetamodelControllerTest {
   @Autowired private MockMvc mvc;
@@ -20,16 +28,34 @@ class MetamodelControllerTest {
   public void testMetamodelNames() throws Exception {
     mvc.perform(get("/v1/metamodels"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$", hasItem("SystemRootVsum")))
-        .andExpect(jsonPath("$", hasItem("InteractionDemoVsum")));
+        .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+        .andExpect(jsonPath("$", containsInAnyOrder("SystemRootVsum", "InteractionDemoVsum")));
   }
 
   @Test
   public void testLoadEcoreModels() throws Exception {
     mvc.perform(get("/v1/metamodels/SystemRootVsum/ecore-models"))
         .andExpect(status().isOk())
+        .andExpect(content().contentType(MediaType.APPLICATION_JSON))
         .andExpect(jsonPath("$", hasSize(2)))
-        .andExpect(content().json("[" + ECORE_MODEL + "," + ECORE_MODEL2 + "]", false));
+        .andExpect(
+            content().json("[" + ECORE_MODEL + "," + ECORE_MODEL2 + "]", JsonCompareMode.STRICT));
+  }
+
+  @Test
+  public void ecoreModelsOfAnUnknownMetamodelAreABadRequest() throws Exception {
+    val body =
+        mvc.perform(get("/v1/metamodels/Unknown/ecore-models"))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().contentType("text/plain;charset=UTF-8"))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+
+    assertThat(body)
+        .startsWith(
+            "Ecore models directory does not exist or is not a directory for metamodel"
+                + " 'Unknown': ");
   }
 
   private static final String ECORE_MODEL =
