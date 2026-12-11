@@ -46,6 +46,11 @@
     </dependency>
     <dependency>
       <groupId>${project.groupId}</groupId>
+      <artifactId>tools.vitruv.devWebHub.backend.feature-inconsistency-hub</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>${project.groupId}</groupId>
       <artifactId>tools.vitruv.devWebHub.backend.remote</artifactId>
       <version>${project.version}</version>
     </dependency>
