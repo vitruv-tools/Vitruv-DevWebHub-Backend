@@ -20,8 +20,12 @@ enum ModuleMap {
       Set.of("config.GlobalExceptionHandler")),
   CORE_API("core-api", Set.of("coreapi.."), Set.of()),
   IDENTITY_API("identity-api", Set.of("identityapi.."), Set.of()),
-  // No classes yet; spec 006 step 6 adds them.
-  INCONSISTENCY_HUB_API("inconsistency-hub-api", Set.of(), Set.of()),
+  INCONSISTENCY_HUB_API(
+      "inconsistency-hub-api",
+      Set.of("hubapi.."),
+      Set.of(
+          "modules.vsums.model.entities.OpenInconsistencyState",
+          "modules.vsums.usecases.dtos.OpenInconsistencyResponse")),
   VSUM_CORE(
       "vsum-core",
       Set.of(
@@ -41,6 +45,7 @@ enum ModuleMap {
           "modules.vsums.model.entities.VsumInfo",
           "modules.vsums.model.entities.VsumInfoRepo",
           "modules.vsums.usecases.PropagationTaskUseCases",
+          "modules.vsums.usecases.PropagationTaskUseCasesParkingTest",
           "modules.vsums.usecases.ViewUseCases",
           "modules.vsums.usecases.VsumInfoUseCases",
           "modules.vsums.usecases.VsumUseCases")),
@@ -66,8 +71,7 @@ enum ModuleMap {
           "modules.vsums.model.entities.InconsistencyCommentRepo",
           "modules.vsums.model.entities.OpenInconsistency",
           "modules.vsums.model.entities.OpenInconsistencyRepo",
-          // Moves to inconsistency-hub-api in PR 6.1, as does OpenInconsistencyResponse.
-          "modules.vsums.model.entities.OpenInconsistencyState",
+          "modules.vsums.usecases.InconsistencyItemsImpl",
           "modules.vsums.usecases.InconsistencyModelSnapshotEnricher",
           "modules.vsums.usecases.InconsistencyParkingHandler",
           "modules.vsums.usecases.InconsistencyPropagationGuard",
@@ -79,7 +83,6 @@ enum ModuleMap {
           "modules.vsums.usecases.dtos.InconsistencyCommentResponse",
           "modules.vsums.usecases.dtos.InconsistencyContextResponse",
           "modules.vsums.usecases.dtos.InconsistencyModelSnapshotResponse",
-          "modules.vsums.usecases.dtos.OpenInconsistencyResponse",
           "modules.vsums.usecases.dtos.RecordInconsistencyResolutionRequest",
           "modules.vsums.usecases.dtos.ViewUpdateSummaryResponse")),
   FEATURE_EDITOR(
@@ -109,8 +112,6 @@ enum ModuleMap {
           "modules.vsums.async.AsyncPropagationCommitSnapshotTest",
           // Builds the Hub's use cases over mocked core services (spec 006 T040).
           "modules.vsums.usecases.InconsistencyHubReadEdgeCasesTest",
-          // Uses InconsistencyUseCases as PropagationTaskUseCases does until PR 6.1.
-          "modules.vsums.usecases.PropagationTaskUseCasesParkingTest",
           // Shared setup of the @IntegrationTest suites in the same package.
           "modules.vsums.controller.SystemRootInteractionPropagationTestSupport"));
 

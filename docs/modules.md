@@ -9,14 +9,14 @@ The backend becomes a modular monolith (spec 006 in `vitruv-devwebhub-specs`, FR
 | `platform-commons` | Shared technical code: base entities, error handling, JSON serialization of models, monitoring | – (libraries only) | – |
 | `core-api` | In-process contract of the core: snapshot queries, commands, propagation events, `PropagationGuard`, `ParkingHandler` | `platform-commons` | – |
 | `identity-api` | Public API of `identity`: user lookup, knowledge catalog, profile events | `platform-commons` | – |
-| `inconsistency-hub-api` | Contract for reporting and querying inconsistencies | `platform-commons` | – |
+| `inconsistency-hub-api` | Contract of the Hub for other features: `InconsistencyItems` and the item response | `platform-commons` | – |
 | `vsum-core` | VSUMs, providers, views, propagation, tasks and interactions; the only stateful module | `core-api`, `identity-api`, `platform-commons` | `vsum-infos`, `view-updates`, `view_updates_selected_objects_eclasses` |
 | `identity` | Token claims, user profiles, knowledge metamodels, name search | `identity-api`, `core-api`, `platform-commons` | `users`, `user-metamodels` |
 | `feature-inconsistency-hub` | The Hub: items, context, comments, resolution | `inconsistency-hub-api`, `core-api`, `identity-api`, `platform-commons` | `open-inconsistencies`, `inconsistency-comments`, `inconsistency-comment-mentions` |
 | `feature-editor` | REST API for VSUMs, views, metamodels and tasks | `core-api`, `inconsistency-hub-api`, `identity-api`, `platform-commons` | – |
 | `remote` (assembly) | Application, web configuration, `@IntegrationTest` suites | all | – |
 
-The three `-api` modules have no classes yet. `platform-realtime` and `metamodel-catalog` are reserved and created with their first user. No JPA relation crosses a module; other modules refer to these tables by ID.
+`platform-realtime` and `metamodel-catalog` are reserved and created with their first user. No JPA relation crosses a module; other modules refer to these tables by ID.
 
 ## Adding a module
 

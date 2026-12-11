@@ -22,7 +22,6 @@ import tools.vitruv.framework.remote.modules.vsums.async.PropagationTaskRegistry
 import tools.vitruv.framework.remote.modules.vsums.model.manager.ViewManager;
 import tools.vitruv.framework.remote.modules.vsums.model.services.ViewService;
 import tools.vitruv.framework.remote.modules.vsums.model.wrapper.ViewWrapper;
-import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.OpenInconsistencyResponse;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.PropagationTaskStatusResponse;
 
 /** Use cases for querying asynchronous propagation tasks and answering their user interactions. */
@@ -33,7 +32,6 @@ public class PropagationTaskUseCases {
   private final PropagationTaskRegistry taskRegistry;
   private final ViewManager viewManager;
   private final ViewService viewService;
-  private final InconsistencyUseCases inconsistencyUseCases;
   private final ParkingHandler parkingHandler;
 
   /**
@@ -83,8 +81,10 @@ public class PropagationTaskUseCases {
   /**
    * Parks the waiting task as the single open inconsistency for its VSUM. Worker stays blocked on
    * the prompt so the hub can resolve it later.
+   *
+   * @return the id of the item the parking handler created
    */
-  public OpenInconsistencyResponse parkAsInconsistency(UUID taskId) {
+  public UUID parkAsInconsistency(UUID taskId) {
     AsyncTaskStatus status = getTaskOrThrow(taskId);
 
     if (status.getState() != AsyncTaskState.WAITING_USER_INTERACTION) {
@@ -139,7 +139,7 @@ public class PropagationTaskUseCases {
     }
 
     taskRegistry.parkAsInconsistency(taskId);
-    return inconsistencyUseCases.get(parked.itemId());
+    return parked.itemId();
   }
 
   private AsyncTaskStatus getTaskOrThrow(UUID taskId) {
