@@ -52,8 +52,9 @@ import tools.vitruv.framework.views.ViewType;
 import tools.vitruv.framework.vsum.VirtualModel;
 
 /**
- * The Hub's read paths that the recorded responses do not reach: failures of the core and the
- * notes and element limit of the model context (spec 006 PR 4.2, T040). The Hub's use cases are
+ * The Hub's read paths that the recorded responses do not reach: failures of the core, the notes
+ * and element limit of the model context (spec 006 PR 4.2, T040) and the lookup of an unknown item
+ * through inconsistency-hub-api (PR 6.1). The Hub's use cases are
  * built over mocked core services; only {@link #hub()} and {@link #visualization()} change when the
  * Hub reads the core through core-api, the assertions stay.
  */
@@ -79,6 +80,15 @@ class InconsistencyHubReadEdgeCasesTest {
     info.setMetaModelName("SystemRootVsum");
     when(vsumInfoRepo.findById(vsumId)).thenReturn(Optional.of(info));
     when(enricher.enrich(anyString(), any())).thenAnswer(invocation -> invocation.getArgument(0));
+  }
+
+  @Test
+  void itemsReturnTheItemAsTheHubListsItAndNothingForAnUnknownId() {
+    UUID itemId = item(OpenInconsistencyState.OPEN);
+    InconsistencyItemsImpl items = new InconsistencyItemsImpl(hub());
+
+    assertThat(items.get(itemId)).contains(hub().get(itemId));
+    assertThat(items.get(UUID.randomUUID())).isEmpty();
   }
 
   @Test

@@ -32,7 +32,8 @@ import tools.vitruv.framework.views.View;
 
 /**
  * {@link PropagationTaskUseCases#parkAsInconsistency}: the core serializes the view, hands it to
- * the parking handler and saves the view snapshot only if the item stored one.
+ * the parking handler, saves the view snapshot only if the item stored one and returns the item's
+ * id.
  */
 @ExtendWith(MockitoExtension.class)
 class PropagationTaskUseCasesParkingTest {
@@ -44,7 +45,6 @@ class PropagationTaskUseCasesParkingTest {
 
   @Mock private ViewManager viewManager;
   @Mock private ViewService viewService;
-  @Mock private InconsistencyUseCases inconsistencyUseCases;
   @Mock private ParkingHandler parkingHandler;
 
   private PropagationTaskRegistry registry;
@@ -66,8 +66,7 @@ class PropagationTaskUseCasesParkingTest {
     when(viewManager.getView(VIEW_ID)).thenReturn(viewWrapper);
 
     useCases =
-        new PropagationTaskUseCases(
-            registry, viewManager, viewService, inconsistencyUseCases, parkingHandler);
+        new PropagationTaskUseCases(registry, viewManager, viewService, parkingHandler);
   }
 
   @Test
@@ -76,7 +75,7 @@ class PropagationTaskUseCasesParkingTest {
     when(viewService.serializeResourceSet(viewWrapper)).thenReturn("[serialized]");
     when(parkingHandler.park(any())).thenReturn(new ParkResult(ITEM_ID, true));
 
-    useCases.parkAsInconsistency(TASK_ID);
+    UUID itemId = useCases.parkAsInconsistency(TASK_ID);
 
     assertThat(capturedParkedPropagation())
         .isEqualTo(
@@ -90,7 +89,7 @@ class PropagationTaskUseCasesParkingTest {
                 "[serialized]",
                 "default"));
     verify(viewService).saveViewSnapshot(viewWrapper);
-    assertParkedAndItemReturned();
+    assertParkedAndItemIdReturned(itemId);
   }
 
   @Test
@@ -99,10 +98,10 @@ class PropagationTaskUseCasesParkingTest {
     when(viewService.serializeResourceSet(viewWrapper)).thenReturn("[serialized]");
     when(parkingHandler.park(any())).thenReturn(new ParkResult(ITEM_ID, false));
 
-    useCases.parkAsInconsistency(TASK_ID);
+    UUID itemId = useCases.parkAsInconsistency(TASK_ID);
 
     verify(viewService, never()).saveViewSnapshot(any());
-    assertParkedAndItemReturned();
+    assertParkedAndItemIdReturned(itemId);
   }
 
   @Test
@@ -123,12 +122,12 @@ class PropagationTaskUseCasesParkingTest {
         .thenThrow(new IllegalStateException("not serializable"));
     when(parkingHandler.park(any())).thenReturn(new ParkResult(ITEM_ID, false));
 
-    useCases.parkAsInconsistency(TASK_ID);
+    UUID itemId = useCases.parkAsInconsistency(TASK_ID);
 
     ParkedPropagation parked = capturedParkedPropagation();
     assertThat(parked.encodedResourceSet()).isNull();
     assertThat(parked.viewTypeName()).isNull();
-    assertParkedAndItemReturned();
+    assertParkedAndItemIdReturned(itemId);
   }
 
   @Test
@@ -138,9 +137,9 @@ class PropagationTaskUseCasesParkingTest {
     when(parkingHandler.park(any())).thenReturn(new ParkResult(ITEM_ID, true));
     doThrow(new IllegalStateException("disk full")).when(viewService).saveViewSnapshot(viewWrapper);
 
-    useCases.parkAsInconsistency(TASK_ID);
+    UUID itemId = useCases.parkAsInconsistency(TASK_ID);
 
-    assertParkedAndItemReturned();
+    assertParkedAndItemIdReturned(itemId);
   }
 
   private void stubViewTypeName() {
@@ -153,8 +152,8 @@ class PropagationTaskUseCasesParkingTest {
     return captor.getValue();
   }
 
-  private void assertParkedAndItemReturned() {
+  private void assertParkedAndItemIdReturned(UUID itemId) {
     assertThat(registry.getTaskStatus(TASK_ID).isParkedAsInconsistency()).isTrue();
-    verify(inconsistencyUseCases).get(ITEM_ID);
+    assertThat(itemId).isEqualTo(ITEM_ID);
   }
 }

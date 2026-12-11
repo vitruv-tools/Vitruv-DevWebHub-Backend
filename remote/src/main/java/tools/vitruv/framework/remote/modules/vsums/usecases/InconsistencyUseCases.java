@@ -11,6 +11,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -97,6 +98,12 @@ public class InconsistencyUseCases {
   public OpenInconsistencyResponse get(UUID id) {
     reconcileStaleOpenInconsistencies();
     return toResponse(getEntityOrThrow(id));
+  }
+
+  /** Returns the inconsistency with the given id, or empty if no such inconsistency exists. */
+  public Optional<OpenInconsistencyResponse> find(UUID id) {
+    reconcileStaleOpenInconsistencies();
+    return openInconsistencyRepo.findById(id).map(this::toResponse);
   }
 
   /**

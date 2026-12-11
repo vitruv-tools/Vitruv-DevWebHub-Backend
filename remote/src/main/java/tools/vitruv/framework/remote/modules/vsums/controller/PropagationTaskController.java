@@ -4,6 +4,7 @@ import static org.springframework.http.HttpStatus.NO_CONTENT;
 
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -11,6 +12,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+import tools.vitruv.framework.remote.hubapi.InconsistencyItems;
 import tools.vitruv.framework.remote.modules.vsums.usecases.PropagationTaskUseCases;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.OpenInconsistencyResponse;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.PropagationTaskStatusResponse;
@@ -25,6 +28,7 @@ import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.PropagationTask
 public class PropagationTaskController {
 
   private final PropagationTaskUseCases propagationTaskUseCases;
+  private final InconsistencyItems inconsistencyItems;
 
   /** Returns the status of the given propagation task. */
   @GetMapping("/{taskId}")
@@ -45,10 +49,16 @@ public class PropagationTaskController {
 
   /**
    * Parks a waiting interaction as the open inconsistency for its VSUM. Does not abort the worker;
-   * resolve later via POST /interaction from the hub.
+   * resolve later via POST /interaction from the hub. Returns the created item as the Hub lists it.
    */
   @PostMapping("/{taskId}/inconsistent")
   public OpenInconsistencyResponse parkAsInconsistency(@PathVariable UUID taskId) {
-    return propagationTaskUseCases.parkAsInconsistency(taskId);
+    UUID itemId = propagationTaskUseCases.parkAsInconsistency(taskId);
+    return inconsistencyItems
+        .get(itemId)
+        .orElseThrow(
+            () ->
+                new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Inconsistency not found: " + itemId));
   }
 }
