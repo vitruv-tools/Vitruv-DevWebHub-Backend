@@ -17,8 +17,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.vitruv.framework.remote.coreapi.commands.TaskState;
 import tools.vitruv.framework.remote.helper.IntegrationTest;
-import tools.vitruv.framework.remote.modules.vsums.async.AsyncTaskState;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.ViewUpdateRepo;
 
 /**
@@ -85,7 +85,7 @@ class ParkedPropagationLifecycleTest {
     val completed =
         support.submitInteractionAndWaitForCompletion(
             taskId, waiting.interaction(), Map.of("selectedIndex", 1));
-    assertThat(completed.state()).isEqualTo(AsyncTaskState.COMPLETED);
+    assertThat(completed.state()).isEqualTo(TaskState.COMPLETED);
 
     pollUntilItemState(itemId, "RESOLVED");
 

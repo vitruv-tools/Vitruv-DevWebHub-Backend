@@ -10,8 +10,8 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.vitruv.framework.remote.coreapi.commands.TaskState;
 import tools.vitruv.framework.remote.helper.IntegrationTest;
-import tools.vitruv.framework.remote.modules.vsums.async.AsyncTaskState;
 
 /** Link insert under System prompts for communication speed. */
 @IntegrationTest
@@ -57,7 +57,7 @@ class SystemRootLinkSpeedInteractionPropagationTest {
 
     val taskId = support.startAsyncUpdate(openedView.viewId(), linkInsertBody);
 
-    val waitingStatus = support.pollUntilState(taskId, AsyncTaskState.WAITING_USER_INTERACTION);
+    val waitingStatus = support.pollUntilState(taskId, TaskState.WAITING_USER_INTERACTION);
     assertThat(String.valueOf(waitingStatus.interaction().get("eClass")))
         .contains("FreeTextUserInteraction");
     assertThat(waitingStatus.interaction().get("message")).asString().contains("MBits/s");
@@ -94,7 +94,7 @@ class SystemRootLinkSpeedInteractionPropagationTest {
 
     val taskId = support.startAsyncUpdate(openedView.viewId(), linkInsertBody);
 
-    val waitingStatus = support.pollUntilState(taskId, AsyncTaskState.WAITING_USER_INTERACTION);
+    val waitingStatus = support.pollUntilState(taskId, TaskState.WAITING_USER_INTERACTION);
     assertThat(String.valueOf(waitingStatus.interaction().get("eClass")))
         .contains("FreeTextUserInteraction");
 
@@ -102,7 +102,7 @@ class SystemRootLinkSpeedInteractionPropagationTest {
         support.submitInteraction(
             taskId, waitingStatus.interaction(), Map.of("text", "not-a-number"));
 
-    assertThat(retryStatus.state()).isEqualTo(AsyncTaskState.WAITING_USER_INTERACTION);
+    assertThat(retryStatus.state()).isEqualTo(TaskState.WAITING_USER_INTERACTION);
     assertThat(retryStatus.interaction()).isNotNull();
     assertThat(retryStatus.interaction().get("validationError"))
         .asString()

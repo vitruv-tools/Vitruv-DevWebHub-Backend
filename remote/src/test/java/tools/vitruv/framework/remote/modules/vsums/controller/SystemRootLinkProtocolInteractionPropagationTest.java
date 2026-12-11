@@ -10,8 +10,8 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.vitruv.framework.remote.coreapi.commands.TaskState;
 import tools.vitruv.framework.remote.helper.IntegrationTest;
-import tools.vitruv.framework.remote.modules.vsums.async.AsyncTaskState;
 
 /** Link insert under Root prompts for protocol assignment. */
 @IntegrationTest
@@ -41,7 +41,7 @@ class SystemRootLinkProtocolInteractionPropagationTest {
     val taskId =
         support.startAsyncUpdate(openedView.viewId(), rootLinkInsertBody(openedView.rootUri()));
 
-    val waitingStatus = support.pollUntilState(taskId, AsyncTaskState.WAITING_USER_INTERACTION);
+    val waitingStatus = support.pollUntilState(taskId, TaskState.WAITING_USER_INTERACTION);
     assertThat(String.valueOf(waitingStatus.interaction().get("eClass")))
         .contains("FreeTextUserInteraction");
     assertThat(waitingStatus.interaction().get("message"))

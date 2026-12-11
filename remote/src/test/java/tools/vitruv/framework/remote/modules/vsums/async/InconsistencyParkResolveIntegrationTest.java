@@ -21,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.vitruv.framework.remote.coreapi.commands.TaskState;
 import tools.vitruv.framework.remote.helper.IntegrationTest;
 import tools.vitruv.framework.remote.modules.vsums.usecases.InconsistencyUseCases;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.CreateVsumRequestBody;
@@ -67,7 +68,7 @@ class InconsistencyParkResolveIntegrationTest {
     val worker = new Thread(() -> runConfirmationWorker(taskId));
     worker.start();
 
-    pollUntilState(taskId, AsyncTaskState.WAITING_USER_INTERACTION);
+    pollUntilState(taskId, TaskState.WAITING_USER_INTERACTION);
 
     val parkBody =
         mvc.perform(post("/v1/tasks/" + taskId + "/inconsistent"))
@@ -104,7 +105,7 @@ class InconsistencyParkResolveIntegrationTest {
         .andExpect(jsonPath("$", hasSize(1)))
         .andExpect(jsonPath("$[0].body").value("Resolve from Hub"));
 
-    val waitingStatus = pollUntilState(taskId, AsyncTaskState.WAITING_USER_INTERACTION);
+    val waitingStatus = pollUntilState(taskId, TaskState.WAITING_USER_INTERACTION);
     val responsePayload = new HashMap<>(waitingStatus.interaction());
     responsePayload.put("confirmed", true);
     val responseJson = objectMapper.writeValueAsString(responsePayload);
@@ -118,7 +119,7 @@ class InconsistencyParkResolveIntegrationTest {
     worker.join(10_000);
     assertThat(worker.isAlive()).isFalse();
 
-    pollUntilState(taskId, AsyncTaskState.COMPLETED);
+    pollUntilState(taskId, TaskState.COMPLETED);
     inconsistencyUseCases.markResolvedByTaskId(taskId);
 
     mvc.perform(get("/v1/inconsistencies"))
@@ -142,13 +143,13 @@ class InconsistencyParkResolveIntegrationTest {
 
     val worker1 = new Thread(() -> runConfirmationWorker(taskId1));
     worker1.start();
-    pollUntilState(taskId1, AsyncTaskState.WAITING_USER_INTERACTION);
+    pollUntilState(taskId1, TaskState.WAITING_USER_INTERACTION);
 
     mvc.perform(post("/v1/tasks/" + taskId1 + "/inconsistent")).andExpect(status().isOk());
 
     val worker2 = new Thread(() -> runConfirmationWorker(taskId2));
     worker2.start();
-    pollUntilState(taskId2, AsyncTaskState.WAITING_USER_INTERACTION);
+    pollUntilState(taskId2, TaskState.WAITING_USER_INTERACTION);
 
     mvc.perform(post("/v1/tasks/" + taskId2 + "/inconsistent")).andExpect(status().isConflict());
 
@@ -166,7 +167,7 @@ class InconsistencyParkResolveIntegrationTest {
 
     val worker = new Thread(() -> runConfirmationWorker(taskId));
     worker.start();
-    pollUntilState(taskId, AsyncTaskState.WAITING_USER_INTERACTION);
+    pollUntilState(taskId, TaskState.WAITING_USER_INTERACTION);
 
     mvc.perform(post("/v1/tasks/" + taskId + "/inconsistent")).andExpect(status().isOk());
 
@@ -188,7 +189,7 @@ class InconsistencyParkResolveIntegrationTest {
 
     val worker = new Thread(() -> runConfirmationWorker(taskId));
     worker.start();
-    pollUntilState(taskId, AsyncTaskState.WAITING_USER_INTERACTION);
+    pollUntilState(taskId, TaskState.WAITING_USER_INTERACTION);
 
     mvc.perform(post("/v1/tasks/" + taskId + "/inconsistent")).andExpect(status().isOk());
 
@@ -209,7 +210,7 @@ class InconsistencyParkResolveIntegrationTest {
 
     val worker = new Thread(() -> runConfirmationWorker(taskId));
     worker.start();
-    pollUntilState(taskId, AsyncTaskState.WAITING_USER_INTERACTION);
+    pollUntilState(taskId, TaskState.WAITING_USER_INTERACTION);
 
     val parkBody =
         mvc.perform(post("/v1/tasks/" + taskId + "/inconsistent"))
@@ -263,7 +264,7 @@ class InconsistencyParkResolveIntegrationTest {
     }
   }
 
-  private PropagationTaskStatusResponse pollUntilState(UUID taskId, AsyncTaskState expectedState)
+  private PropagationTaskStatusResponse pollUntilState(UUID taskId, TaskState expectedState)
       throws Exception {
     PropagationTaskStatusResponse status = null;
     for (int attempt = 0; attempt < 50; attempt++) {

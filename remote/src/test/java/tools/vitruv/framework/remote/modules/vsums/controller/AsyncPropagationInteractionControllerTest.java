@@ -14,8 +14,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.vitruv.framework.remote.coreapi.commands.TaskState;
 import tools.vitruv.framework.remote.helper.IntegrationTest;
-import tools.vitruv.framework.remote.modules.vsums.async.AsyncTaskState;
 import tools.vitruv.framework.remote.modules.vsums.async.PropagationTaskRegistry;
 import tools.vitruv.framework.remote.modules.vsums.async.ServerInteractionResultProvider;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.CreateVsumRequestBody;
@@ -24,7 +24,7 @@ import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.PropagationTask
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.VsumInfoResponseBody;
 
 /**
- * Exercises the {@link AsyncTaskState#WAITING_USER_INTERACTION} path via REST. SystemRootVsum does
+ * Exercises the {@link TaskState#WAITING_USER_INTERACTION} path via REST. SystemRootVsum does
  * not prompt during real propagation, so a worker thread calls {@link
  * ServerInteractionResultProvider} directly while the test drives GET/POST task APIs.
  */
@@ -52,7 +52,7 @@ class AsyncPropagationInteractionControllerTest {
     val worker = new Thread(() -> runConfirmationWorker(taskId));
     worker.start();
 
-    val waitingStatus = pollUntilState(taskId, AsyncTaskState.WAITING_USER_INTERACTION);
+    val waitingStatus = pollUntilState(taskId, TaskState.WAITING_USER_INTERACTION);
     assertThat(waitingStatus.interaction()).isNotNull();
     assertThat(waitingStatus.interaction().get("message")).isEqualTo(CONFIRMATION_MESSAGE);
     assertThat(String.valueOf(waitingStatus.interaction().get("eClass")))
@@ -71,7 +71,7 @@ class AsyncPropagationInteractionControllerTest {
     worker.join(10_000);
     assertThat(worker.isAlive()).isFalse();
 
-    val finalStatus = pollUntilState(taskId, AsyncTaskState.COMPLETED);
+    val finalStatus = pollUntilState(taskId, TaskState.COMPLETED);
     assertThat(finalStatus.result()).isEqualTo(CONFIRMED_RESULT);
   }
 
@@ -84,7 +84,7 @@ class AsyncPropagationInteractionControllerTest {
     val worker = new Thread(() -> runConfirmationWorker(taskId));
     worker.start();
 
-    val waitingStatus = pollUntilState(taskId, AsyncTaskState.WAITING_USER_INTERACTION);
+    val waitingStatus = pollUntilState(taskId, TaskState.WAITING_USER_INTERACTION);
 
     val responsePayload = new HashMap<>(waitingStatus.interaction());
     responsePayload.put("confirmed", false);
@@ -99,7 +99,7 @@ class AsyncPropagationInteractionControllerTest {
     worker.join(10_000);
     assertThat(worker.isAlive()).isFalse();
 
-    val finalStatus = pollUntilState(taskId, AsyncTaskState.COMPLETED);
+    val finalStatus = pollUntilState(taskId, TaskState.COMPLETED);
     assertThat(finalStatus.result()).isEqualTo(DECLINED_RESULT);
   }
 
@@ -137,7 +137,7 @@ class AsyncPropagationInteractionControllerTest {
     }
   }
 
-  private PropagationTaskStatusResponse pollUntilState(UUID taskId, AsyncTaskState expectedState)
+  private PropagationTaskStatusResponse pollUntilState(UUID taskId, TaskState expectedState)
       throws Exception {
     PropagationTaskStatusResponse status = null;
     for (int attempt = 0; attempt < 50; attempt++) {
