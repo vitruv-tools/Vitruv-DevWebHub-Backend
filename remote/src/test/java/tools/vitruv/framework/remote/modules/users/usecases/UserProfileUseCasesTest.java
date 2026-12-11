@@ -2,8 +2,8 @@ package tools.vitruv.framework.remote.modules.users.usecases;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.nio.charset.StandardCharsets;
@@ -54,7 +54,7 @@ class UserProfileUseCasesTest {
 
     useCases.signIn(new UpsertUserRequest(ALICE, "Alice", "new@example.org"), TOKEN);
 
-    verify(eventPublisher, never()).publishEvent(any(Object.class));
+    verifyNoInteractions(eventPublisher);
   }
 
   @Test
