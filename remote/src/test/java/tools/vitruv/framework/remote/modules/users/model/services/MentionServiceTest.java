@@ -11,9 +11,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-import tools.vitruv.framework.remote.modules.users.model.entities.AppUser;
-import tools.vitruv.framework.remote.modules.users.model.entities.AppUserRepo;
-import tools.vitruv.framework.remote.modules.users.model.services.KnowledgeMetamodelCatalog.KnowledgeMetamodel;
+import tools.vitruv.framework.remote.identityapi.KnowledgeCatalog;
+import tools.vitruv.framework.remote.identityapi.KnowledgeMetamodelRef;
+import tools.vitruv.framework.remote.identityapi.UserDirectory;
+import tools.vitruv.framework.remote.identityapi.UserRef;
+import tools.vitruv.framework.remote.identityapi.events.UserProfileChanged;
 import tools.vitruv.framework.remote.modules.users.model.services.MentionService.Mention;
 import tools.vitruv.framework.remote.modules.users.model.services.MentionService.ResolvedMention;
 
@@ -25,14 +27,14 @@ class MentionServiceTest {
   private static final String ASCET = "ascet";
   private static final String AMALTHEA = "amalthea";
 
-  private AppUserRepo appUserRepo;
+  private UserDirectory userDirectory;
   private MentionService service;
 
   @BeforeEach
   void setUp() {
-    appUserRepo = mock(AppUserRepo.class);
-    KnowledgeMetamodelCatalog catalog = mock(KnowledgeMetamodelCatalog.class);
-    when(appUserRepo.findAllByOrderByUsernameAsc())
+    userDirectory = mock(UserDirectory.class);
+    KnowledgeCatalog catalog = mock(KnowledgeCatalog.class);
+    when(userDirectory.allOrderedByUsername())
         .thenReturn(
             List.of(
                 user(ADA, ADA_LOVELACE),
@@ -42,9 +44,9 @@ class MentionServiceTest {
     when(catalog.listAvailable())
         .thenReturn(
             List.of(
-                new KnowledgeMetamodel(AMALTHEA, "Amalthea"),
-                new KnowledgeMetamodel(ASCET, "Ascet")));
-    service = new MentionService(appUserRepo, catalog);
+                new KnowledgeMetamodelRef(AMALTHEA, "Amalthea"),
+                new KnowledgeMetamodelRef(ASCET, "Ascet")));
+    service = new MentionService(userDirectory, catalog);
   }
 
   @Test
@@ -103,11 +105,21 @@ class MentionServiceTest {
     service.parse("@ada");
     service.parse("@grace");
     service.resolve(List.of(new Mention(MentionKind.USER, ADA)));
-    verify(appUserRepo, times(1)).findAllByOrderByUsernameAsc();
+    verify(userDirectory, times(1)).allOrderedByUsername();
 
     service.invalidate();
     service.parse("@ada");
-    verify(appUserRepo, times(2)).findAllByOrderByUsernameAsc();
+    verify(userDirectory, times(2)).allOrderedByUsername();
+  }
+
+  @Test
+  void aChangedUserProfileInvalidatesTheCandidateList() {
+    service.parse("@ada");
+
+    service.onUserProfileChanged(new UserProfileChanged(ADA));
+    service.parse("@ada");
+
+    verify(userDirectory, times(2)).allOrderedByUsername();
   }
 
   @Test
@@ -117,7 +129,7 @@ class MentionServiceTest {
     try {
       service.invalidate();
       service.parse("@ada");
-      verify(appUserRepo, times(1)).findAllByOrderByUsernameAsc();
+      verify(userDirectory, times(1)).allOrderedByUsername();
 
       TransactionSynchronizationManager.getSynchronizations()
           .forEach(TransactionSynchronization::afterCommit);
@@ -125,14 +137,14 @@ class MentionServiceTest {
       TransactionSynchronizationManager.clearSynchronization();
     }
     service.parse("@ada");
-    verify(appUserRepo, times(2)).findAllByOrderByUsernameAsc();
+    verify(userDirectory, times(2)).allOrderedByUsername();
   }
 
   @Test
   void aRebuildThatRacedAnInvalidationIsNotReused() {
     // The first rebuild reads the users table, then a sign-in commits and invalidates
     // before that rebuild is cached.
-    when(appUserRepo.findAllByOrderByUsernameAsc())
+    when(userDirectory.allOrderedByUsername())
         .thenAnswer(
             call -> {
               service.invalidate();
@@ -154,8 +166,7 @@ class MentionServiceTest {
 
   @Test
   void resolvesLabelsAndExpandsMetamodelsToUsers() {
-    when(appUserRepo.findAllKnowingMetamodel(ASCET))
-        .thenReturn(List.of(user(ADA, ADA_LOVELACE), user(GRACE, null)));
+    when(userDirectory.usernamesKnowing(ASCET)).thenReturn(List.of(ADA, GRACE));
 
     List<ResolvedMention> resolved =
         service.resolve(
@@ -171,10 +182,7 @@ class MentionServiceTest {
             new ResolvedMention(MentionKind.METAMODEL, ASCET, "Ascet", List.of(ADA, GRACE)));
   }
 
-  private static AppUser user(String username, String displayName) {
-    AppUser user = new AppUser();
-    user.setUsername(username);
-    user.setDisplayName(displayName);
-    return user;
+  private static UserRef user(String username, String displayName) {
+    return new UserRef(username, displayName);
   }
 }

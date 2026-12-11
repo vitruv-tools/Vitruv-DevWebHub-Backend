@@ -26,7 +26,7 @@ import tools.vitruv.framework.remote.coreapi.queries.TaskStatusView;
 import tools.vitruv.framework.remote.coreapi.queries.ViewQueries;
 import tools.vitruv.framework.remote.coreapi.queries.VsumQueries;
 import tools.vitruv.framework.remote.coreapi.queries.VsumSummary;
-import tools.vitruv.framework.remote.modules.users.model.services.KnowledgeMetamodelCatalog;
+import tools.vitruv.framework.remote.identityapi.KnowledgeCatalog;
 import tools.vitruv.framework.remote.modules.users.model.services.MentionService;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.InconsistencyComment;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.InconsistencyCommentMention;
@@ -55,7 +55,7 @@ public class InconsistencyUseCases {
   private final ViewQueries viewQueries;
   private final TaskQueries taskQueries;
   private final InconsistencyModelSnapshotEnricher modelSnapshotEnricher;
-  private final KnowledgeMetamodelCatalog knowledgeMetamodelCatalog;
+  private final KnowledgeCatalog knowledgeCatalog;
   private final InconsistencyCommentMentionRepo inconsistencyCommentMentionRepo;
   private final MentionService mentionService;
   private final ObjectMapper objectMapper;
@@ -537,7 +537,7 @@ public class InconsistencyUseCases {
 
   private List<String> involvedMetamodels(String providerName) {
     try {
-      return knowledgeMetamodelCatalog.packageNamesForProvider(providerName);
+      return knowledgeCatalog.packageNamesForProvider(providerName);
     } catch (RuntimeException e) {
       return List.of();
     }

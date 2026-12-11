@@ -21,7 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 import tools.vitruv.framework.remote.coreapi.PropagationGuard;
-import tools.vitruv.framework.remote.modules.users.model.services.KnowledgeMetamodelCatalog;
+import tools.vitruv.framework.remote.identityapi.KnowledgeCatalog;
 import tools.vitruv.framework.remote.modules.users.model.services.MentionService;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.InconsistencyCommentMentionRepo;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.InconsistencyCommentRepo;
@@ -125,7 +125,7 @@ class AsyncPropagationCommitSnapshotTest {
               queries,
               queries,
               enricher,
-              mock(KnowledgeMetamodelCatalog.class),
+              mock(KnowledgeCatalog.class),
               mock(InconsistencyCommentMentionRepo.class),
               mock(MentionService.class),
               new ObjectMapper());

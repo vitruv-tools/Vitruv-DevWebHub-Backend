@@ -10,8 +10,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import tools.vitruv.framework.remote.identityapi.KnowledgeMetamodelRef;
 import tools.vitruv.framework.remote.modules.users.model.services.KnowledgeMetamodelCatalog;
-import tools.vitruv.framework.remote.modules.users.model.services.KnowledgeMetamodelCatalog.KnowledgeMetamodel;
 import tools.vitruv.framework.remote.modules.users.usecases.UserProfileUseCases;
 import tools.vitruv.framework.remote.modules.users.usecases.dtos.UpdateMetamodelsRequest;
 import tools.vitruv.framework.remote.modules.users.usecases.dtos.UpsertUserRequest;
@@ -47,7 +47,7 @@ public class UserProfileController {
 
   /** Lists the metamodels a user can claim knowledge of. */
   @GetMapping("/knowledge-metamodels")
-  public List<KnowledgeMetamodel> listKnowledgeMetamodels() {
+  public List<KnowledgeMetamodelRef> listKnowledgeMetamodels() {
     return knowledgeMetamodelCatalog.listAvailable();
   }
 

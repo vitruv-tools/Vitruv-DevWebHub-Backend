@@ -50,7 +50,9 @@ enum ModuleMap {
           "modules.users.controller",
           "modules.users.model.entities",
           "modules.users.usecases.."),
-      Set.of("modules.users.model.services.KnowledgeMetamodelCatalog")),
+      Set.of(
+          "modules.users.model.services.KnowledgeMetamodelCatalog",
+          "modules.users.model.services.UserDirectoryImpl")),
   FEATURE_INCONSISTENCY_HUB(
       "feature-inconsistency-hub",
       Set.of(),

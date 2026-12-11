@@ -15,12 +15,15 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-import tools.vitruv.framework.remote.modules.users.model.entities.AppUser;
-import tools.vitruv.framework.remote.modules.users.model.entities.AppUserRepo;
-import tools.vitruv.framework.remote.modules.users.model.services.KnowledgeMetamodelCatalog.KnowledgeMetamodel;
+import tools.vitruv.framework.remote.identityapi.KnowledgeCatalog;
+import tools.vitruv.framework.remote.identityapi.KnowledgeMetamodelRef;
+import tools.vitruv.framework.remote.identityapi.UserDirectory;
+import tools.vitruv.framework.remote.identityapi.UserRef;
+import tools.vitruv.framework.remote.identityapi.events.UserProfileChanged;
 
 /**
  * Finds {@code @tags} in comment text and resolves them to users.
@@ -63,8 +66,8 @@ public class MentionService {
       long generation,
       long builtAtNanos) {}
 
-  private final AppUserRepo appUserRepo;
-  private final KnowledgeMetamodelCatalog knowledgeMetamodelCatalog;
+  private final UserDirectory userDirectory;
+  private final KnowledgeCatalog knowledgeCatalog;
   private final AtomicReference<Index> index = new AtomicReference<>();
 
   /**
@@ -73,10 +76,15 @@ public class MentionService {
    */
   private final AtomicLong generation = new AtomicLong();
 
+  /** Drops the cached index when identity reports a new user or a changed display name. */
+  @EventListener
+  public void onUserProfileChanged(UserProfileChanged event) {
+    invalidate();
+  }
+
   /**
-   * Drops the cached index. Call this whenever a user is created or their display name changes.
-   * Inside a transaction the index is dropped only after the commit, so a rebuild cannot read the
-   * database before the change is visible and cache the old state.
+   * Drops the cached index. Inside a transaction the index is dropped only after the commit, so a
+   * rebuild cannot read the database before the change is visible and cache the old state.
    */
   public void invalidate() {
     if (TransactionSynchronizationManager.isSynchronizationActive()) {
@@ -172,18 +180,18 @@ public class MentionService {
   private Index buildIndex(long builtForGeneration) {
     Map<String, Mention> candidates = new HashMap<>();
     Map<String, String> userLabels = new HashMap<>();
-    for (AppUser user : appUserRepo.findAllByOrderByUsernameAsc()) {
-      String userKey = key(user.getUsername());
-      candidates.putIfAbsent(userKey, new Mention(MentionKind.USER, user.getUsername()));
-      String displayName = user.getDisplayName();
+    for (UserRef user : userDirectory.allOrderedByUsername()) {
+      String userKey = key(user.username());
+      candidates.putIfAbsent(userKey, new Mention(MentionKind.USER, user.username()));
+      String displayName = user.displayName();
       boolean hasDisplayName = displayName != null && !displayName.isBlank();
-      userLabels.put(userKey, hasDisplayName ? displayName : user.getUsername());
+      userLabels.put(userKey, hasDisplayName ? displayName : user.username());
     }
     // Usernames cannot take a metamodel's name when they are created. If a metamodel
     // appears later under an existing username, the user keeps the name, because
     // putIfAbsent never replaces it.
     Map<String, String> metamodelLabels = new HashMap<>();
-    for (KnowledgeMetamodel metamodel : knowledgeMetamodelCatalog.listAvailable()) {
+    for (KnowledgeMetamodelRef metamodel : knowledgeCatalog.listAvailable()) {
       candidates.putIfAbsent(
           key(metamodel.name()), new Mention(MentionKind.METAMODEL, metamodel.name()));
       metamodelLabels.put(metamodel.name(), metamodel.label());
@@ -215,9 +223,7 @@ public class MentionService {
 
   /** Usernames of everyone who knows the metamodel, sorted by username. */
   public List<String> usernamesKnowing(String metamodelName) {
-    return appUserRepo.findAllKnowingMetamodel(metamodelName).stream()
-        .map(AppUser::getUsername)
-        .toList();
+    return userDirectory.usernamesKnowing(metamodelName);
   }
 
   private static String key(String name) {
