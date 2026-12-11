@@ -86,7 +86,7 @@ public class MentionService {
    * Drops the cached index. Inside a transaction the index is dropped only after the commit, so a
    * rebuild cannot read the database before the change is visible and cache the old state.
    */
-  public void invalidate() {
+  void invalidate() {
     if (TransactionSynchronizationManager.isSynchronizationActive()) {
       TransactionSynchronizationManager.registerSynchronization(
           new TransactionSynchronization() {
