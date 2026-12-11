@@ -8,7 +8,8 @@ import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.OpenInconsisten
 public interface InconsistencyItems {
 
   /**
-   * Returns the item with the given id.
+   * Returns the item with the given id. Like the Hub's own list and lookup, it first marks OPEN
+   * items whose propagation task is lost as FAILED, so the call may write.
    *
    * @param id the item id
    * @return the item as the Hub lists it, or empty if no item has this id

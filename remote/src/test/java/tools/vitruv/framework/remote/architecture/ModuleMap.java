@@ -112,6 +112,8 @@ enum ModuleMap {
           "modules.vsums.async.AsyncPropagationCommitSnapshotTest",
           // Builds the Hub's use cases over mocked core services (spec 006 T040).
           "modules.vsums.usecases.InconsistencyHubReadEdgeCasesTest",
+          // Checks the park endpoint over the mocked core and Hub (spec 006 PR 6.1).
+          "modules.vsums.controller.PropagationTaskControllerParkTest",
           // Shared setup of the @IntegrationTest suites in the same package.
           "modules.vsums.controller.SystemRootInteractionPropagationTestSupport"));
 
