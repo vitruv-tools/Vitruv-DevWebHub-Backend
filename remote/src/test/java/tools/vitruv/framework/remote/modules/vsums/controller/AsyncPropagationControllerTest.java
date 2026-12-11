@@ -81,8 +81,7 @@ class AsyncPropagationControllerTest {
               .getContentAsString();
 
       finalStatus = objectMapper.readValue(statusBody, PropagationTaskStatusResponse.class);
-      if (finalStatus.state() == TaskState.COMPLETED
-          || finalStatus.state() == TaskState.FAILED) {
+      if (finalStatus.state() == TaskState.COMPLETED || finalStatus.state() == TaskState.FAILED) {
         break;
       }
       Thread.sleep(100);

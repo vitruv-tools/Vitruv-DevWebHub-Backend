@@ -270,8 +270,7 @@ class PropagationTaskControllerTest {
         + "}";
   }
 
-  private static RequestBuilder interaction(
-      UUID taskId, String json) {
+  private static RequestBuilder interaction(UUID taskId, String json) {
     return post("/v1/tasks/" + taskId + "/interaction")
         .contentType(MediaType.APPLICATION_JSON)
         .content(json);
