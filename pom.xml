@@ -42,6 +42,7 @@
     <module>inconsistency-hub-api</module>
     <module>identity</module>
     <module>feature-inconsistency-hub</module>
+    <module>vsum-core</module>
     <module>remote</module>
     <module>p2wrappers</module>
     <module>VsumProvider</module>
