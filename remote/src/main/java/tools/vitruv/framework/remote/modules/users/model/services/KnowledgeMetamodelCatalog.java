@@ -8,6 +8,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import tools.vitruv.framework.remote.coreapi.queries.EcorePackageInfo;
 import tools.vitruv.framework.remote.coreapi.queries.MetamodelQueries;
+import tools.vitruv.framework.remote.identityapi.KnowledgeCatalog;
+import tools.vitruv.framework.remote.identityapi.KnowledgeMetamodelRef;
 
 /**
  * Individual metamodels a user can claim knowledge of. Names are the lower-cased package names
@@ -16,29 +18,23 @@ import tools.vitruv.framework.remote.coreapi.queries.MetamodelQueries;
  */
 @Service
 @RequiredArgsConstructor
-public class KnowledgeMetamodelCatalog {
+public class KnowledgeMetamodelCatalog implements KnowledgeCatalog {
 
   private final MetamodelQueries metamodelQueries;
 
-  /**
-   * A metamodel in the catalog.
-   *
-   * @param name the lower-case package name
-   * @param label the name with its first letter capitalized
-   */
-  public record KnowledgeMetamodel(String name, String label) {}
-
   /** Lists the metamodels of all installed providers, without duplicates. */
-  public List<KnowledgeMetamodel> listAvailable() {
-    LinkedHashMap<String, KnowledgeMetamodel> byName = new LinkedHashMap<>();
+  @Override
+  public List<KnowledgeMetamodelRef> listAvailable() {
+    LinkedHashMap<String, KnowledgeMetamodelRef> byName = new LinkedHashMap<>();
     for (EcorePackageInfo ecorePackage : metamodelQueries.installedEcorePackages()) {
       String name = catalogName(ecorePackage);
-      byName.putIfAbsent(name, new KnowledgeMetamodel(name, labelFor(name)));
+      byName.putIfAbsent(name, new KnowledgeMetamodelRef(name, labelFor(name)));
     }
     return new ArrayList<>(byName.values());
   }
 
   /** Returns the package names of the given provider's ecore models, or an empty list if none. */
+  @Override
   public List<String> packageNamesForProvider(String providerName) {
     if (providerName == null || providerName.isBlank()) {
       return List.of();
@@ -56,7 +52,7 @@ public class KnowledgeMetamodelCatalog {
     }
     String normalized = requested.trim().toLowerCase(Locale.ROOT);
     return listAvailable().stream()
-        .map(KnowledgeMetamodel::name)
+        .map(KnowledgeMetamodelRef::name)
         .filter(name -> name.equals(normalized))
         .findFirst()
         .orElse(null);

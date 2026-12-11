@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
-import tools.vitruv.framework.remote.modules.users.model.services.KnowledgeMetamodelCatalog;
+import tools.vitruv.framework.remote.identityapi.KnowledgeCatalog;
 import tools.vitruv.framework.remote.modules.users.model.services.MentionService;
 import tools.vitruv.framework.remote.modules.vsums.async.PropagationTaskRegistry;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.InconsistencyCommentMentionRepo;
@@ -191,7 +191,7 @@ class InconsistencyHubReadEdgeCasesTest {
         queries,
         queries,
         enricher,
-        mock(KnowledgeMetamodelCatalog.class),
+        mock(KnowledgeCatalog.class),
         mock(InconsistencyCommentMentionRepo.class),
         mock(MentionService.class),
         new ObjectMapper());

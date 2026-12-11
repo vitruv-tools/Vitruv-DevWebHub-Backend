@@ -13,10 +13,11 @@ import java.util.HexFormat;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
+import tools.vitruv.framework.remote.identityapi.events.UserProfileChanged;
 import tools.vitruv.framework.remote.modules.users.model.entities.AppUser;
 import tools.vitruv.framework.remote.modules.users.model.entities.AppUserRepo;
 import tools.vitruv.framework.remote.modules.users.model.services.KnowledgeMetamodelCatalog;
-import tools.vitruv.framework.remote.modules.users.model.services.MentionService;
 import tools.vitruv.framework.remote.modules.users.usecases.dtos.UpsertUserRequest;
 
 class UserProfileUseCasesTest {
@@ -25,45 +26,45 @@ class UserProfileUseCasesTest {
   private static final String TOKEN = "secret-token";
 
   private AppUserRepo appUserRepo;
-  private MentionService mentionService;
+  private ApplicationEventPublisher eventPublisher;
   private UserProfileUseCases useCases;
 
   @BeforeEach
   void setUp() {
     appUserRepo = mock(AppUserRepo.class);
-    mentionService = mock(MentionService.class);
+    eventPublisher = mock(ApplicationEventPublisher.class);
     useCases =
-        new UserProfileUseCases(appUserRepo, mock(KnowledgeMetamodelCatalog.class), mentionService);
+        new UserProfileUseCases(appUserRepo, mock(KnowledgeMetamodelCatalog.class), eventPublisher);
     when(appUserRepo.save(any(AppUser.class))).thenAnswer(call -> call.getArgument(0));
   }
 
   @Test
-  void creatingAUserRefreshesMentions() {
+  void creatingAUserPublishesAProfileChange() {
     when(appUserRepo.findByUsernameIgnoreCase(ALICE)).thenReturn(Optional.empty());
 
     useCases.signIn(new UpsertUserRequest(ALICE, "Alice", null), null);
 
-    verify(mentionService).invalidate();
+    verify(eventPublisher).publishEvent(new UserProfileChanged(ALICE));
   }
 
   @Test
-  void signingInWithTheSameDisplayNameKeepsMentionsCached() throws NoSuchAlgorithmException {
+  void signingInWithTheSameDisplayNamePublishesNothing() throws NoSuchAlgorithmException {
     when(appUserRepo.findByUsernameIgnoreCase(ALICE))
         .thenReturn(Optional.of(existingAlice("Alice")));
 
     useCases.signIn(new UpsertUserRequest(ALICE, "Alice", "new@example.org"), TOKEN);
 
-    verify(mentionService, never()).invalidate();
+    verify(eventPublisher, never()).publishEvent(any(Object.class));
   }
 
   @Test
-  void changingTheDisplayNameRefreshesMentions() throws NoSuchAlgorithmException {
+  void changingTheDisplayNamePublishesAProfileChange() throws NoSuchAlgorithmException {
     when(appUserRepo.findByUsernameIgnoreCase(ALICE))
         .thenReturn(Optional.of(existingAlice("Alice")));
 
     useCases.signIn(new UpsertUserRequest(ALICE, "Alice Smith", null), TOKEN);
 
-    verify(mentionService).invalidate();
+    verify(eventPublisher).publishEvent(new UserProfileChanged(ALICE));
   }
 
   private static AppUser existingAlice(String displayName) throws NoSuchAlgorithmException {

@@ -11,15 +11,16 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import tools.vitruv.framework.remote.identityapi.events.UserProfileChanged;
 import tools.vitruv.framework.remote.modules.users.model.entities.AppUser;
 import tools.vitruv.framework.remote.modules.users.model.entities.AppUserRepo;
 import tools.vitruv.framework.remote.modules.users.model.entities.UserMetamodel;
 import tools.vitruv.framework.remote.modules.users.model.services.KnowledgeMetamodelCatalog;
-import tools.vitruv.framework.remote.modules.users.model.services.MentionService;
 import tools.vitruv.framework.remote.modules.users.usecases.dtos.UpdateMetamodelsRequest;
 import tools.vitruv.framework.remote.modules.users.usecases.dtos.UpsertUserRequest;
 import tools.vitruv.framework.remote.modules.users.usecases.dtos.UserProfileResponse;
@@ -38,7 +39,7 @@ public class UserProfileUseCases {
 
   private final AppUserRepo appUserRepo;
   private final KnowledgeMetamodelCatalog knowledgeMetamodelCatalog;
-  private final MentionService mentionService;
+  private final ApplicationEventPublisher eventPublisher;
 
   /**
    * Creates a profile on first sign-in and returns a secret token. Later sign-ins must present that
@@ -79,13 +80,13 @@ public class UserProfileUseCases {
     return toResponse(saveSignIn(user, request, username, now), issued);
   }
 
-  /** Saves the sign-in and refreshes tags only if the user is new or their label changed. */
+  /** Saves the sign-in and announces the change only if the user is new or their label changed. */
   private AppUser saveSignIn(
       AppUser user, UpsertUserRequest request, String username, Instant now) {
     boolean labelChanged = applySignInFields(user, request, username, now);
     AppUser saved = appUserRepo.save(user);
     if (labelChanged) {
-      mentionService.invalidate();
+      eventPublisher.publishEvent(new UserProfileChanged(saved.getUsername()));
     }
     return saved;
   }
@@ -95,8 +96,8 @@ public class UserProfileUseCases {
   }
 
   /**
-   * Returns whether the mention index must be rebuilt: true for a new user (no display name yet) or
-   * when the display name changed. Email and login time do not affect tags.
+   * Returns whether the profile changed for other modules: true for a new user (no display name
+   * yet) or when the display name changed. Email and login time do not affect tags.
    */
   private static boolean applySignInFields(
       AppUser user, UpsertUserRequest request, String username, Instant now) {

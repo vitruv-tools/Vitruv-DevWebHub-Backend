@@ -7,7 +7,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import tools.vitruv.framework.remote.coreapi.queries.EcorePackageInfo;
 import tools.vitruv.framework.remote.coreapi.queries.MetamodelQueries;
-import tools.vitruv.framework.remote.modules.users.model.services.KnowledgeMetamodelCatalog.KnowledgeMetamodel;
+import tools.vitruv.framework.remote.identityapi.KnowledgeMetamodelRef;
 
 class KnowledgeMetamodelCatalogTest {
 
@@ -40,9 +40,9 @@ class KnowledgeMetamodelCatalogTest {
   void listsIndividualPackagesNotProviderFolders() {
     assertEquals(
         List.of(
-            new KnowledgeMetamodel("amalthea", "Amalthea"),
-            new KnowledgeMetamodel("ascet", "Ascet"),
-            new KnowledgeMetamodel("model", "Model")),
+            new KnowledgeMetamodelRef("amalthea", "Amalthea"),
+            new KnowledgeMetamodelRef("ascet", "Ascet"),
+            new KnowledgeMetamodelRef("model", "Model")),
         catalog.listAvailable());
   }
 
