@@ -15,6 +15,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.vitruv.framework.remote.helper.IntegrationTest;
+import tools.vitruv.framework.remote.helper.OpenApiResponseSchema;
 
 /**
  * Metamodel endpoints of the Editor, pinned so that they can move behind {@code MetamodelQueries}
@@ -34,12 +35,22 @@ class MetamodelControllerTest {
 
   @Test
   public void testLoadEcoreModels() throws Exception {
-    mvc.perform(get("/v1/metamodels/SystemRootVsum/ecore-models"))
-        .andExpect(status().isOk())
-        .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-        .andExpect(jsonPath("$", hasSize(2)))
-        .andExpect(
-            content().json("[" + ECORE_MODEL + "," + ECORE_MODEL2 + "]", JsonCompareMode.STRICT));
+    val body =
+        mvc.perform(get("/v1/metamodels/SystemRootVsum/ecore-models"))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+            .andExpect(jsonPath("$", hasSize(2)))
+            .andExpect(
+                content()
+                    .json("[" + ECORE_MODEL + "," + ECORE_MODEL2 + "]", JsonCompareMode.STRICT))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+
+    assertThat(
+            OpenApiResponseSchema.violations(
+                "get", "/api/v1/metamodels/{name}/ecore-models", "200", body))
+        .isEmpty();
   }
 
   @Test
