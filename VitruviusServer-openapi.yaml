@@ -103,7 +103,7 @@ paths:
   /api/v1/vsums/{vsumId}/view-types/{viewTypeName}/selectors:
     post:
       summary: "POST api/v1/vsums/{vsumId}/view-types/{viewTypeName}/selectors"
-      description: "Creates a selector for a specified VSUM and view type, returning a JSON string containing the selector identifier (id) and a list of selectableObjects."
+      description: "Creates a selector for a specified VSUM and view type, returning the selector identifier (id) and a list of selectableObjects."
       operationId: "createSelector"
       parameters:
         - name: "vsumId"
@@ -147,7 +147,7 @@ paths:
   /api/v1/views/{viewId}:
     put:
       summary: "PUT api/v1/views/{viewId}"
-      description: "Commits changes to a specific view by submitting a resourceSet (an array of objects with uri and content). Returns the resulting VitruviusChange as EMF JSON, or an empty array if the commit changed nothing."
+      description: "Commits changes to a specific view by submitting a resourceSet (an array of objects with uri and content). Returns the resulting VitruviusChange as JSON, or an empty array if the commit changed nothing."
       operationId: "commitChangesOfView"
       parameters:
         - name: "viewId"
@@ -170,7 +170,7 @@ paths:
               schema:
                 oneOf:
                   - type: "object"
-                    description: "The VitruviusChange as EMF JSON."
+                    description: "The VitruviusChange as JSON; its atomic changes are EMF JSON."
                     additionalProperties: true
                   - type: "array"
                     description: "Empty: the commit changed nothing."
