@@ -19,6 +19,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.vitruv.framework.remote.helper.IntegrationTest;
+import tools.vitruv.framework.remote.helper.OpenApiResponseSchema;
 import tools.vitruv.framework.remote.modules.vsums.model.manager.VsumManager;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.CreateVsumRequestBody;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.OpenViewRequestBody;
@@ -162,6 +163,7 @@ class ViewControllerTest {
     assertThat(id).hasSize(36);
     assertThat(body)
         .isEqualTo("{\"id\":\"" + id + "\",\"resourceSet\":" + INITIAL_SERIALIZED + "}");
+    assertThat(OpenApiResponseSchema.violations("post", "/api/v1/views", "200", body)).isEmpty();
   }
 
   @Test
@@ -228,6 +230,8 @@ class ViewControllerTest {
         .andExpect(status().isOk())
         .andExpect(content().contentType(MediaType.APPLICATION_JSON))
         .andExpect(content().string("[]"));
+    assertThat(OpenApiResponseSchema.violations("put", "/api/v1/views/{viewId}", "200", "[]"))
+        .isEmpty();
   }
 
   @Test
@@ -245,6 +249,10 @@ class ViewControllerTest {
             .getResponse();
 
     assertThat(lines(response.getContentAsString())).isEqualTo(ONE_COMPONENT_CHANGE);
+    assertThat(
+            OpenApiResponseSchema.violations(
+                "put", "/api/v1/views/{viewId}", "200", response.getContentAsString()))
+        .isEmpty();
   }
 
   @Test
@@ -274,6 +282,13 @@ class ViewControllerTest {
             .getResponse();
 
     assertThat(lines(response.getContentAsString())).isEqualTo(ONE_COMPONENT_SERIALIZED);
+    assertThat(
+            OpenApiResponseSchema.violations(
+                "post",
+                "/api/v1/views/{viewId}/apply-update",
+                "200",
+                response.getContentAsString()))
+        .isEmpty();
   }
 
   @Test
