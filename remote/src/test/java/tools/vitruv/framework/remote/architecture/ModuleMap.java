@@ -7,11 +7,11 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The logical modules of spec 006 (data-model.md, module map) as class sets, until each module is
- * its own Maven module. Names are relative to {@link #BASE_PACKAGE}; a package ending in {@code
- * ..} includes its sub-packages. A class belongs to the module of its top-level class; a test
- * class {@code XTest} belongs to the module of class {@code X}, and the {@code @IntegrationTest}
- * suites belong to the assembly.
+ * The logical modules of spec 006 (data-model.md, module map) as class sets, until PR 8.1 gives
+ * each module its own package. Names are relative to {@link #BASE_PACKAGE}; a package ending in
+ * {@code ..} includes its sub-packages. A class belongs to the module of its top-level class; a
+ * test class {@code XTest} belongs to the module of class {@code X}, and the
+ * {@code @IntegrationTest} suites belong to the assembly.
  */
 enum ModuleMap {
   PLATFORM_COMMONS(
@@ -112,8 +112,6 @@ enum ModuleMap {
           "modules.vsums.async.AsyncPropagationCommitSnapshotTest",
           // Builds the Hub's use cases over mocked core services (spec 006 T040).
           "modules.vsums.usecases.InconsistencyHubReadEdgeCasesTest",
-          // Checks the park endpoint over the mocked core and Hub (spec 006 PR 6.1).
-          "modules.vsums.controller.PropagationTaskControllerParkTest",
           // Shared setup of the @IntegrationTest suites in the same package.
           "modules.vsums.controller.SystemRootInteractionPropagationTestSupport"));
 
