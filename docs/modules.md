@@ -1,6 +1,6 @@
 # Backend modules
 
-The backend becomes a modular monolith (spec 006 in `vitruv-devwebhub-specs`, FR-001; module map and ownership from its `data-model.md`). Each module is its own Maven module; [`ModuleMap`](../remote/src/test/java/tools/vitruv/framework/remote/architecture/ModuleMap.java) lists its classes for the rules. [`ModuleRulesTest`](../remote/src/test/java/tools/vitruv/framework/remote/architecture/ModuleRulesTest.java) checks the allowed dependencies; existing violations are frozen in [`archunit_store`](../remote/src/test/resources/archunit_store/), which may only shrink. New violations fail the build. A fixed violation fails it too, until the pull request commits the smaller store; update the store with `./mvnw verify -Darchunit.freeze.store.default.allowStoreUpdate=true`.
+The backend becomes a modular monolith (spec 006 in `vitruv-devwebhub-specs`, FR-001; module map and ownership from its `data-model.md`). Each module is its own Maven module; [`ModuleMap`](../remote/src/test/java/tools/vitruv/framework/remote/architecture/ModuleMap.java) lists its classes for the rules. [`ModuleRulesTest`](../remote/src/test/java/tools/vitruv/framework/remote/architecture/ModuleRulesTest.java) checks the allowed dependencies; every violation fails the build. It sees the main classes of all modules but only the test classes of `remote`.
 
 ## Modules
 
