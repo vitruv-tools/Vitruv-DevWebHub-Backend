@@ -43,6 +43,7 @@
     <module>identity</module>
     <module>feature-inconsistency-hub</module>
     <module>vsum-core</module>
+    <module>feature-editor</module>
     <module>remote</module>
     <module>p2wrappers</module>
     <module>VsumProvider</module>
