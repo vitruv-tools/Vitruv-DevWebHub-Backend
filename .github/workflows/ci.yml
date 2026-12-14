@@ -60,6 +60,16 @@ jobs:
           check-latest: true
           cache: 'maven'
 
+      # setup-java saves the Maven cache only when its key (hash of the POMs) misses; then this job
+      # saves it and the later jobs restore it. Resolve their plugins here so the saved cache has them.
+      - name: Resolve plugins of the later jobs
+        continue-on-error: true
+        run: >
+          ./mvnw --non-recursive --batch-mode --quiet
+          org.apache.maven.plugins:maven-javadoc-plugin:help
+          org.sonarsource.scanner.maven:sonar-maven-plugin:help
+          org.jacoco:jacoco-maven-plugin:help
+
       - name: Install VsumProvider
         run: >
           ./mvnw install -pl VsumProvider -am
@@ -114,7 +124,7 @@ jobs:
 
       - name: Verify JavaDoc
         run: >
-          ./mvnw clean compile javadoc:javadoc
+          ./mvnw clean compile org.apache.maven.plugins:maven-javadoc-plugin:javadoc
           -DskipTests
           --batch-mode
           --update-snapshots
@@ -167,7 +177,7 @@ jobs:
 
       - name: Build, test and analyze
         run: >
-          ./mvnw clean verify sonar:sonar -P coverage
+          ./mvnw clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -P coverage
           --batch-mode
           --update-snapshots
           --no-transfer-progress
