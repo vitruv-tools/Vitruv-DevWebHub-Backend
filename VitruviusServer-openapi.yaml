@@ -128,7 +128,7 @@ paths:
   /api/v1/views:
     post:
       summary: "POST api/v1/views"
-      description: "Opens a view for a specified VSUM and selector. Returns a JSON string containing the view ID (id) and the associated encoded resourceSet (an array of objects with uri and content)."
+      description: "Opens a view for a specified VSUM and selector. Returns the view ID (id) and the view's resources (resourceSet)."
       operationId: "openView"
       requestBody:
         content:
@@ -142,12 +142,12 @@ paths:
           content:
             application/json:
               schema:
-                type: "string"
+                $ref: "#/components/schemas/OpenViewResponse"
 
   /api/v1/views/{viewId}:
     put:
       summary: "PUT api/v1/views/{viewId}"
-      description: "Commits changes to a specific view by submitting a resourceSet as a JSON string (an array of objects with uri and content). Returns a JSON string representing the VitruviusChange (an array of eChanges, vChanges, and uInteractions)."
+      description: "Commits changes to a specific view by submitting a resourceSet (an array of objects with uri and content). Returns the resulting VitruviusChange as EMF JSON, or an empty array if the commit changed nothing."
       operationId: "commitChangesOfView"
       parameters:
         - name: "viewId"
@@ -168,7 +168,14 @@ paths:
           content:
             application/json:
               schema:
-                type: "string"
+                oneOf:
+                  - type: "object"
+                    description: "The VitruviusChange as EMF JSON."
+                    additionalProperties: true
+                  - type: "array"
+                    description: "Empty: the commit changed nothing."
+                    maxItems: 0
+                    items: {}
     delete:
       summary: "DELETE api/v1/views/{viewId}"
       description: "Closes the specific view identified by its unique ID."
@@ -187,7 +194,7 @@ paths:
   /api/v1/views/{viewId}/apply-update:
     post:
       summary: "POST api/v1/views/{viewId}/apply-update"
-      description: "Applies updates synchronously (blocks until propagation completes). For non-blocking propagation, use POST .../apply-update/async and poll GET /v1/tasks/{taskId}."
+      description: "Applies updates synchronously (blocks until propagation completes) and returns the view's updated resources. For non-blocking propagation, use POST .../apply-update/async and poll GET /v1/tasks/{taskId}."
       operationId: "update"
       parameters:
         - name: "viewId"
@@ -202,7 +209,7 @@ paths:
           content:
             application/json:
               schema:
-                type: "string"
+                $ref: "#/components/schemas/ResourceSet"
 
   /api/v1/views/{viewId}/apply-update/async:
     post:
@@ -513,7 +520,7 @@ paths:
   /api/v1/metamodels/{name}/ecore-models:
     get:
       summary: "GET api/v1/metamodels/{name}/ecore-models"
-      description: "Retrieves the Ecore models for a specified metamodel as a JSON array string containing the processed Ecore model objects."
+      description: "Retrieves the Ecore models for a specified metamodel: one object per .ecore file, sorted by file name, each the file's XML converted to JSON."
       operationId: "getEcoreModels"
       parameters:
         - name: "name"
@@ -527,7 +534,9 @@ paths:
           content:
             application/json:
               schema:
-                type: "string"
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/EcoreModel"
 
   /api/v1/users/session:
     post:
@@ -727,6 +736,21 @@ components:
           description: "The selectable model elements, serialized as EMF JSON."
           items:
             type: "object"
+
+    OpenViewResponse:
+      type: "object"
+      required: ["id", "resourceSet"]
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        resourceSet:
+          $ref: "#/components/schemas/ResourceSet"
+
+    EcoreModel:
+      type: "object"
+      description: "An .ecore file's XML as JSON: attributes and child elements become properties, a repeated element becomes an array."
+      additionalProperties: true
 
     StartAsyncUpdateResponse:
       type: "object"
