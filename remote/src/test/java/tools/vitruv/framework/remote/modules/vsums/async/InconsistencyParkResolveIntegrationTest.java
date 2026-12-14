@@ -178,7 +178,13 @@ class InconsistencyParkResolveIntegrationTest {
     mvc.perform(
             post("/v1/views/" + viewId + "/apply-update/async")
                 .contentType(MediaType.APPLICATION_JSON))
-        .andExpect(status().isConflict());
+        .andExpect(status().isConflict())
+        .andExpect(content().contentType("text/plain;charset=UTF-8"))
+        .andExpect(
+            content()
+                .string(
+                    "VSUM has an open inconsistency; resolve it in the hub before applying new"
+                        + " updates"));
 
     taskRegistry.markInconsistent(taskId);
     worker.join(2_000);
