@@ -5,7 +5,6 @@ import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.all;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
-import static com.tngtech.archunit.library.freeze.FreezingArchRule.freeze;
 import static java.util.stream.Collectors.joining;
 import static java.util.stream.Collectors.toSet;
 import static tools.vitruv.framework.remote.architecture.ModuleMap.BASE_PACKAGE;
@@ -45,20 +44,14 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 /**
- * The module rules of spec 006 (contracts/module-rules.md). Existing violations are frozen in
- * {@code src/test/resources/archunit_store/}: new violations fail, fixed ones leave the store.
- * Test classes are checked like production classes; the {@code @IntegrationTest} suites belong to
- * the assembly, which may depend on every module.
+ * The module rules of spec 006 (contracts/module-rules.md); every violation fails the build. Test
+ * classes are checked like production classes; the {@code @IntegrationTest} suites belong to the
+ * assembly, which may depend on every module. The rules see the main classes of all modules but
+ * only the test classes of {@code remote}: the test classes of the other modules are not on this
+ * classpath, so only their Maven dependencies bound them.
  */
 @AnalyzeClasses(packages = BASE_PACKAGE)
 class ModuleRulesTest {
-
-  /**
-   * Modules whose rules may find no classes: they get classes in spec 006 steps 5 and 6. A rule of
-   * any other module fails if it checks nothing, e.g. because its classes are no longer imported.
-   */
-  private static final Set<ModuleMap> MODULES_WITHOUT_CLASSES =
-      EnumSet.of(IDENTITY_API, INCONSISTENCY_HUB_API);
 
   /** The allowed dependencies of each module besides itself; the assembly may use all. */
   private static final Map<ModuleMap, Set<ModuleMap>> ALLOWED = new EnumMap<>(ModuleMap.class);
@@ -92,7 +85,7 @@ class ModuleRulesTest {
           .map(name -> BASE_PACKAGE + ".modules.users.model.entities." + name)
           .collect(toSet());
 
-  // FR-002: every class belongs to exactly one module (not frozen: unmapped classes fail at once).
+  // FR-002: every class belongs to exactly one module.
   @ArchTest
   static final ArchRule everyClassBelongsToExactlyOneModule =
       classes()
@@ -120,54 +113,50 @@ class ModuleRulesTest {
   // FR-003
   @ArchTest
   static final ArchRule coreApiExposesNoFrameworkTypes =
-      freeze(
-          classes()
-              .that(CORE_API.classes())
-              .should(exposeNoTypesFrom(FORBIDDEN_IN_CORE_API))
-              .as(
-                  "core-api exposes no EMF, Vitruv change, views, vsum or wrapper types"
-                      + " in public signatures"));
+      classes()
+          .that(CORE_API.classes())
+          .should(exposeNoTypesFrom(FORBIDDEN_IN_CORE_API))
+          .as(
+              "core-api exposes no EMF, Vitruv change, views, vsum or wrapper types"
+                  + " in public signatures");
 
   // FR-004
   @ArchTest
   static final ArchRule onlyIdentityAccessesUserEntities =
-      freeze(
-          noClasses()
-              .that(not(IDENTITY.classes()).and(not(REMOTE.classes())))
-              .should()
-              .dependOnClassesThat(
-                  describe(
-                      "are AppUser, AppUserRepo, UserMetamodel or UserMetamodelRepo",
-                      javaClass -> USER_TYPES.contains(topLevel(javaClass).getName())))
-              .as("only identity accesses AppUser, AppUserRepo, UserMetamodel, UserMetamodelRepo"));
+      noClasses()
+          .that(not(IDENTITY.classes()).and(not(REMOTE.classes())))
+          .should()
+          .dependOnClassesThat(
+              describe(
+                  "are AppUser, AppUserRepo, UserMetamodel or UserMetamodelRepo",
+                  javaClass -> USER_TYPES.contains(topLevel(javaClass).getName())))
+          .as("only identity accesses AppUser, AppUserRepo, UserMetamodel, UserMetamodelRepo");
 
   // FR-010
   @ArchTest
   static final ArchRule entitiesOnlyAccessedByOwningModule =
-      freeze(
-          classes()
-              .that(not(REMOTE.classes()))
-              .and()
-              .resideInAPackage(BASE_PACKAGE + "..")
-              .should(accessEntitiesOnlyOfTheirOwnModule())
-              .as("entities and repositories are accessed only from their owning module"));
+      classes()
+          .that(not(REMOTE.classes()))
+          .and()
+          .resideInAPackage(BASE_PACKAGE + "..")
+          .should(accessEntitiesOnlyOfTheirOwnModule())
+          .as("entities and repositories are accessed only from their owning module");
 
   // SC-003
   @ArchTest
   static final ArchRule modulesAreFreeOfCycles =
-      freeze(all(moduleGraph()).should(beFreeOfCycles()).as("modules are free of cycles"));
+      all(moduleGraph()).should(beFreeOfCycles()).as("modules are free of cycles");
 
   private static ArchRule dependencyRule(ModuleMap source) {
     String allowed =
         ALLOWED.get(source).stream().map(ModuleMap::moduleName).collect(joining(", "));
-    return freeze(
-        classes()
-            .that(source.classes())
-            .should(dependOnlyOnAllowedModules(source))
-            .as(
-                "module %s depends only on %s"
-                    .formatted(source.moduleName(), allowed.isEmpty() ? "libraries" : allowed))
-            .allowEmptyShould(MODULES_WITHOUT_CLASSES.contains(source)));
+    // Fails if the module has no classes, e.g. because they are no longer imported.
+    return classes()
+        .that(source.classes())
+        .should(dependOnlyOnAllowedModules(source))
+        .as(
+            "module %s depends only on %s"
+                .formatted(source.moduleName(), allowed.isEmpty() ? "libraries" : allowed));
   }
 
   /** The module of the class, or null if it belongs to none or several (a separate rule). */
