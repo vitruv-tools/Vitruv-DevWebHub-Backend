@@ -1,5 +1,6 @@
 package tools.vitruv.framework.remote.helper;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -7,22 +8,43 @@ import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.yaml.snakeyaml.Yaml;
 
 /**
  * Checks a response body against the {@code application/json} schema that {@code
- * VitruviusServer-openapi.yaml} declares for an operation. Supports the keywords the file uses:
- * {@code $ref}, {@code oneOf}, {@code type}, {@code nullable}, {@code properties}, {@code
- * required}, {@code items}, {@code maxItems} and {@code format: uuid}.
+ * VitruviusServer-openapi.yaml} declares for an operation. Supports {@code $ref}, {@code oneOf},
+ * {@code type}, {@code nullable}, {@code enum}, {@code properties}, {@code required}, {@code
+ * items}, {@code maxItems}, {@code format} ({@code uuid}, {@code date-time}) and {@code
+ * additionalProperties: true}; a schema with any other keyword, or an unresolvable {@code $ref},
+ * throws instead of passing unchecked.
  */
 public final class OpenApiResponseSchema {
   private static final Path OPENAPI_FILE = Path.of("..", "VitruviusServer-openapi.yaml");
   private static final String SCHEMA_PREFIX = "#/components/schemas/";
-  private static final ObjectMapper JSON = new ObjectMapper();
+  private static final Set<String> KEYWORDS =
+      Set.of(
+          "$ref",
+          "oneOf",
+          "type",
+          "nullable",
+          "enum",
+          "properties",
+          "required",
+          "items",
+          "maxItems",
+          "format",
+          "additionalProperties",
+          "description");
+  private static final Set<String> ONE_OF_SIBLINGS = Set.of("oneOf", "description");
+  private static final ObjectMapper JSON =
+      new ObjectMapper().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
 
   private OpenApiResponseSchema() {}
 
@@ -46,7 +68,12 @@ public final class OpenApiResponseSchema {
     }
     List<String> violations = new ArrayList<>();
     try {
-      check(document, child(content, "schema"), JSON.readTree(body), "$", violations);
+      JsonNode node = JSON.readTree(body);
+      if (node.isMissingNode()) {
+        violations.add("$: body is empty");
+      } else {
+        check(document, child(content, "schema"), node, "$", violations);
+      }
     } catch (IOException e) {
       violations.add("$: body is not JSON: " + e.getMessage());
     }
@@ -59,11 +86,10 @@ public final class OpenApiResponseSchema {
       JsonNode node,
       String at,
       List<String> violations) {
+    requireSupported(schema, at);
     Object ref = schema.get("$ref");
     if (ref != null) {
-      String name = ref.toString().substring(SCHEMA_PREFIX.length());
-      Map<String, Object> target = child(child(child(document, "components"), "schemas"), name);
-      check(document, target, node, at, violations);
+      check(document, resolve(document, ref.toString(), at), node, at, violations);
       return;
     }
     if (schema.containsKey("oneOf")) {
@@ -84,8 +110,41 @@ public final class OpenApiResponseSchema {
       case "integer" -> expect(node.isIntegralNumber(), "an integer", node, at, violations);
       case "number" -> expect(node.isNumber(), "a number", node, at, violations);
       case "boolean" -> expect(node.isBoolean(), "a boolean", node, at, violations);
-      default -> violations.add(at + ": unsupported type " + type);
+      default -> throw new IllegalArgumentException(at + ": unsupported type " + type);
     }
+    List<?> values = list(schema.get("enum"));
+    if (!values.isEmpty()
+        && values.stream().noneMatch(value -> value.toString().equals(node.asText()))) {
+      violations.add(at + ": " + node + " is not one of " + values);
+    }
+  }
+
+  private static void requireSupported(Map<String, Object> schema, String at) {
+    for (String keyword : schema.keySet()) {
+      if (!KEYWORDS.contains(keyword)) {
+        throw new IllegalArgumentException(at + ": unsupported schema keyword " + keyword);
+      }
+    }
+    Object additional = schema.get("additionalProperties");
+    if (additional != null && !Boolean.TRUE.equals(additional)) {
+      throw new IllegalArgumentException(at + ": unsupported additionalProperties " + additional);
+    }
+    if (schema.containsKey("oneOf") && !ONE_OF_SIBLINGS.containsAll(schema.keySet())) {
+      throw new IllegalArgumentException(at + ": oneOf with sibling keywords is unsupported");
+    }
+  }
+
+  private static Map<String, Object> resolve(Map<String, Object> document, String ref, String at) {
+    Map<String, Object> target =
+        ref.startsWith(SCHEMA_PREFIX)
+            ? child(
+                child(child(document, "components"), "schemas"),
+                ref.substring(SCHEMA_PREFIX.length()))
+            : Map.of();
+    if (target.isEmpty()) {
+      throw new IllegalArgumentException(at + ": unresolvable $ref " + ref);
+    }
+    return target;
   }
 
   private static void checkOneOf(
@@ -155,12 +214,26 @@ public final class OpenApiResponseSchema {
     if (!expect(node.isTextual(), "a string", node, at, violations)) {
       return;
     }
-    if ("uuid".equals(schema.get("format"))) {
-      try {
-        UUID.fromString(node.asText());
-      } catch (IllegalArgumentException e) {
-        violations.add(at + ": is not a UUID: " + node.asText());
+    Object format = schema.get("format");
+    if (format == null) {
+      return;
+    }
+    switch (format.toString()) {
+      case "uuid" -> {
+        try {
+          UUID.fromString(node.asText());
+        } catch (IllegalArgumentException e) {
+          violations.add(at + ": is not a UUID: " + node.asText());
+        }
       }
+      case "date-time" -> {
+        try {
+          OffsetDateTime.parse(node.asText());
+        } catch (DateTimeParseException e) {
+          violations.add(at + ": is not a date-time: " + node.asText());
+        }
+      }
+      default -> throw new IllegalArgumentException(at + ": unsupported format " + format);
     }
   }
 
