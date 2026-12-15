@@ -45,7 +45,6 @@ enum ModuleMap {
           "modules.vsums.model.entities.VsumInfo",
           "modules.vsums.model.entities.VsumInfoRepo",
           "modules.vsums.usecases.PropagationTaskUseCases",
-          "modules.vsums.usecases.PropagationTaskUseCasesParkingTest",
           "modules.vsums.usecases.ViewUseCases",
           "modules.vsums.usecases.VsumInfoUseCases",
           "modules.vsums.usecases.VsumUseCases")),
