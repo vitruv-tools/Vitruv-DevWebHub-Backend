@@ -12,7 +12,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import tools.vitruv.framework.remote.common.entities.BaseEntity;
+import tools.vitruv.framework.remote.platformcommons.entities.BaseEntity;
 
 /**
  * At most one {@link OpenInconsistencyState#OPEN} row should exist per VSUM. Created when the

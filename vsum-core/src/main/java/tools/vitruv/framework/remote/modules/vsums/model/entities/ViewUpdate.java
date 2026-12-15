@@ -15,7 +15,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
-import tools.vitruv.framework.remote.common.entities.BaseEntity;
+import tools.vitruv.framework.remote.platformcommons.entities.BaseEntity;
 
 /**
  * Represents a record of updates or changes related to a specific view in the context of a VSUM.

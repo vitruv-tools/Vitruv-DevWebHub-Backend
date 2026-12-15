@@ -16,8 +16,8 @@ import java.util.Set;
 enum ModuleMap {
   PLATFORM_COMMONS(
       "platform-commons",
-      Set.of("common", "common.apm", "common.entities", "common.utils.."),
-      Set.of("config.GlobalExceptionHandler")),
+      Set.of("platformcommons", "platformcommons.apm", "platformcommons.entities", "platformcommons.utils.."),
+      Set.of("platformcommons.config.GlobalExceptionHandler")),
   CORE_API("core-api", Set.of("coreapi.."), Set.of()),
   IDENTITY_API("identity-api", Set.of("identityapi.."), Set.of()),
   INCONSISTENCY_HUB_API(

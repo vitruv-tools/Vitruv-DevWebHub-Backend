@@ -1,7 +1,7 @@
 package tools.vitruv.framework.remote.modules.vsums.model.wrapper;
 
-import tools.vitruv.framework.remote.common.utils.json.JsonMapper;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.VsumInfo;
+import tools.vitruv.framework.remote.platformcommons.utils.json.JsonMapper;
 import tools.vitruv.framework.vsum.VirtualModel;
 
 /**
