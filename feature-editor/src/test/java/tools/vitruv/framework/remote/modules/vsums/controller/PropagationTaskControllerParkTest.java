@@ -12,7 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import tools.vitruv.framework.remote.coreapi.commands.TaskCommands;
 import tools.vitruv.framework.remote.hubapi.InconsistencyItems;
-import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.OpenInconsistencyResponse;
+import tools.vitruv.framework.remote.hubapi.OpenInconsistencyResponse;
 
 /**
  * {@code POST /v1/tasks/{taskId}/inconsistent} returns the item the Hub reports for the parked

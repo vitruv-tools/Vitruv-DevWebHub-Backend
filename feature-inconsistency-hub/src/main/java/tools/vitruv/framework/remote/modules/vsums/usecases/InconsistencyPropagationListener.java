@@ -7,8 +7,8 @@ import org.springframework.stereotype.Component;
 import tools.vitruv.framework.remote.coreapi.events.PropagationCompleted;
 import tools.vitruv.framework.remote.coreapi.events.PropagationFailed;
 import tools.vitruv.framework.remote.coreapi.events.VsumDeleted;
+import tools.vitruv.framework.remote.hubapi.OpenInconsistencyState;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.OpenInconsistencyRepo;
-import tools.vitruv.framework.remote.modules.vsums.model.entities.OpenInconsistencyState;
 
 /**
  * Updates OPEN inconsistencies when the core reports a propagation result or a deleted VSUM. The
