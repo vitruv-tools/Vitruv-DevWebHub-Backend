@@ -12,13 +12,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import tools.vitruv.framework.remote.hubapi.OpenInconsistencyResponse;
 import tools.vitruv.framework.remote.modules.vsums.usecases.InconsistencyUseCases;
 import tools.vitruv.framework.remote.modules.vsums.usecases.InconsistencyVisualizationUseCases;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.CreateInconsistencyCommentRequest;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.InconsistencyCommentResponse;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.InconsistencyContextResponse;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.InconsistencyModelSnapshotResponse;
-import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.OpenInconsistencyResponse;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.RecordInconsistencyResolutionRequest;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.ViewUpdateSummaryResponse;
 

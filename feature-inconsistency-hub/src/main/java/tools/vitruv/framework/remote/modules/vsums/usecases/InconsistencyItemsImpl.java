@@ -5,7 +5,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import tools.vitruv.framework.remote.hubapi.InconsistencyItems;
-import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.OpenInconsistencyResponse;
+import tools.vitruv.framework.remote.hubapi.OpenInconsistencyResponse;
 
 /** The Hub's items for other features, as {@link InconsistencyUseCases} returns them. */
 @Service
