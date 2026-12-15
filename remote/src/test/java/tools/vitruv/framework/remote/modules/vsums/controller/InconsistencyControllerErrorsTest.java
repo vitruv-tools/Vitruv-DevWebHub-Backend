@@ -16,9 +16,9 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.vitruv.framework.remote.helper.IntegrationTest;
+import tools.vitruv.framework.remote.hubapi.OpenInconsistencyState;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.OpenInconsistency;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.OpenInconsistencyRepo;
-import tools.vitruv.framework.remote.modules.vsums.model.entities.OpenInconsistencyState;
 
 /** Pins the error responses of the Hub's endpoints before the Hub moves (spec 006 T107). */
 @IntegrationTest

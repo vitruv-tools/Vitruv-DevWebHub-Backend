@@ -24,8 +24,8 @@ enum ModuleMap {
       "inconsistency-hub-api",
       Set.of("hubapi.."),
       Set.of(
-          "modules.vsums.model.entities.OpenInconsistencyState",
-          "modules.vsums.usecases.dtos.OpenInconsistencyResponse")),
+          "hubapi.OpenInconsistencyState",
+          "hubapi.OpenInconsistencyResponse")),
   VSUM_CORE(
       "vsum-core",
       Set.of(
