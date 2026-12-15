@@ -6,7 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import tools.vitruv.framework.remote.common.entities.BaseEntity;
+import tools.vitruv.framework.remote.platformcommons.entities.BaseEntity;
 
 /**
  * Represents metadata information for a VSUM entity within the system. This entity is persisted in

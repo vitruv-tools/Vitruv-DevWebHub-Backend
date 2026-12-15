@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import tools.vitruv.framework.remote.common.entities.BaseRepo;
+import tools.vitruv.framework.remote.platformcommons.entities.BaseRepo;
 
 /** Repository for {@link AppUser} entities. */
 public interface AppUserRepo extends BaseRepo<AppUser> {

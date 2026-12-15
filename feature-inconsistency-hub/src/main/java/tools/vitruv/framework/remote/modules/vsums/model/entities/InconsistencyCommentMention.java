@@ -9,8 +9,8 @@ import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import tools.vitruv.framework.remote.common.entities.BaseEntity;
 import tools.vitruv.framework.remote.modules.users.model.services.MentionKind;
+import tools.vitruv.framework.remote.platformcommons.entities.BaseEntity;
 
 /**
  * One {@code @tag} found in a comment when it was saved: a user or a metamodel. Metamodel tags are
