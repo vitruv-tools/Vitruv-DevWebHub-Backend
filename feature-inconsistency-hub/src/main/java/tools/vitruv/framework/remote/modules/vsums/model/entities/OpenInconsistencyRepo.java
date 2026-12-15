@@ -3,6 +3,7 @@ package tools.vitruv.framework.remote.modules.vsums.model.entities;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import tools.vitruv.framework.remote.hubapi.OpenInconsistencyState;
 import tools.vitruv.framework.remote.platformcommons.entities.BaseRepo;
 
 /** Repository for {@link OpenInconsistency} entities. */

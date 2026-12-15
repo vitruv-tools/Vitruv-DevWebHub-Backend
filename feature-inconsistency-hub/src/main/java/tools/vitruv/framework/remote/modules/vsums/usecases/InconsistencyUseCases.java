@@ -27,6 +27,8 @@ import tools.vitruv.framework.remote.coreapi.queries.TaskStatusView;
 import tools.vitruv.framework.remote.coreapi.queries.ViewQueries;
 import tools.vitruv.framework.remote.coreapi.queries.VsumQueries;
 import tools.vitruv.framework.remote.coreapi.queries.VsumSummary;
+import tools.vitruv.framework.remote.hubapi.OpenInconsistencyResponse;
+import tools.vitruv.framework.remote.hubapi.OpenInconsistencyState;
 import tools.vitruv.framework.remote.identityapi.KnowledgeCatalog;
 import tools.vitruv.framework.remote.modules.users.model.services.MentionService;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.InconsistencyComment;
@@ -35,12 +37,10 @@ import tools.vitruv.framework.remote.modules.vsums.model.entities.InconsistencyC
 import tools.vitruv.framework.remote.modules.vsums.model.entities.InconsistencyCommentRepo;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.OpenInconsistency;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.OpenInconsistencyRepo;
-import tools.vitruv.framework.remote.modules.vsums.model.entities.OpenInconsistencyState;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.CommentMentionResponse;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.CreateInconsistencyCommentRequest;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.InconsistencyCommentResponse;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.InconsistencyModelSnapshotResponse;
-import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.OpenInconsistencyResponse;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.RecordInconsistencyResolutionRequest;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.ViewUpdateSummaryResponse;
 

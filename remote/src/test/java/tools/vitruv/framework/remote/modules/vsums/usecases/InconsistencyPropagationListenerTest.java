@@ -10,9 +10,9 @@ import org.springframework.context.ApplicationEventPublisher;
 import tools.vitruv.framework.remote.coreapi.events.PropagationCompleted;
 import tools.vitruv.framework.remote.coreapi.events.PropagationFailed;
 import tools.vitruv.framework.remote.helper.IntegrationTest;
+import tools.vitruv.framework.remote.hubapi.OpenInconsistencyState;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.OpenInconsistency;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.OpenInconsistencyRepo;
-import tools.vitruv.framework.remote.modules.vsums.model.entities.OpenInconsistencyState;
 
 /** The listener is registered and reacts to the core's events in the publishing thread. */
 @IntegrationTest

@@ -16,7 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.vitruv.framework.remote.coreapi.commands.TaskCommands;
 import tools.vitruv.framework.remote.coreapi.commands.TaskStatus;
 import tools.vitruv.framework.remote.hubapi.InconsistencyItems;
-import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.OpenInconsistencyResponse;
+import tools.vitruv.framework.remote.hubapi.OpenInconsistencyResponse;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.PropagationTaskStatusResponse;
 
 /**
