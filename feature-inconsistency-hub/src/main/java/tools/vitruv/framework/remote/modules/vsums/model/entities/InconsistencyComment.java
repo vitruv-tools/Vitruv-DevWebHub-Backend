@@ -9,7 +9,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import tools.vitruv.framework.remote.common.entities.BaseEntity;
+import tools.vitruv.framework.remote.platformcommons.entities.BaseEntity;
 
 /** Persisted comment on an open inconsistency. */
 @Entity

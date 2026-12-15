@@ -3,7 +3,7 @@ package tools.vitruv.framework.remote.modules.vsums.model.entities;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
-import tools.vitruv.framework.remote.common.entities.BaseRepo;
+import tools.vitruv.framework.remote.platformcommons.entities.BaseRepo;
 
 /** Stores the {@code @tags} found in inconsistency comments. */
 public interface InconsistencyCommentMentionRepo extends BaseRepo<InconsistencyCommentMention> {

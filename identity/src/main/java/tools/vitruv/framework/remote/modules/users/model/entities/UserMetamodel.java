@@ -8,7 +8,7 @@ import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import tools.vitruv.framework.remote.common.entities.BaseEntity;
+import tools.vitruv.framework.remote.platformcommons.entities.BaseEntity;
 
 /** One metamodel a user knows, such as {@code amalthea} or {@code ascet}. */
 @Entity

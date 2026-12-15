@@ -13,7 +13,6 @@ import lombok.extern.slf4j.Slf4j;
 import lombok.val;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
-import tools.vitruv.framework.remote.common.utils.json.JsonMapper;
 import tools.vitruv.framework.remote.config.VsumProperties;
 import tools.vitruv.framework.remote.coreapi.events.VsumDeleted;
 import tools.vitruv.framework.remote.modules.vsums.async.VitruviusInteractionResultProvider;
@@ -22,6 +21,7 @@ import tools.vitruv.framework.remote.modules.vsums.model.entities.VsumInfo;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.VsumInfoRepo;
 import tools.vitruv.framework.remote.modules.vsums.model.services.ViewService;
 import tools.vitruv.framework.remote.modules.vsums.model.wrapper.VsumWrapper;
+import tools.vitruv.framework.remote.platformcommons.utils.json.JsonMapper;
 import tools.vitruv.framework.vsum.VirtualModel;
 import vitruv.tools.framework.remote.vsumprovider.VsumProvider;
 
