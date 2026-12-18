@@ -82,7 +82,7 @@ class ModuleRulesTest {
 
   private static final Set<String> USER_TYPES =
       Stream.of("AppUser", "AppUserRepo", "UserMetamodel", "UserMetamodelRepo")
-          .map(name -> BASE_PACKAGE + ".modules.users.model.entities." + name)
+          .map(name -> BASE_PACKAGE + ".identity.model.entities." + name)
           .collect(toSet());
 
   // FR-002: every class belongs to exactly one module.

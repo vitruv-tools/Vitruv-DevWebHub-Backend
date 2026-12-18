@@ -1,4 +1,4 @@
-package tools.vitruv.framework.remote.modules.users.usecases.dtos;
+package tools.vitruv.framework.remote.identity.usecases.dtos;
 
 import java.time.Instant;
 import java.util.List;
