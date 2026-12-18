@@ -2,11 +2,11 @@ package tools.vitruv.framework.remote.helper;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import tools.vitruv.framework.remote.hub.model.entities.InconsistencyCommentMentionRepo;
+import tools.vitruv.framework.remote.hub.model.entities.InconsistencyCommentRepo;
+import tools.vitruv.framework.remote.hub.model.entities.OpenInconsistencyRepo;
 import tools.vitruv.framework.remote.identity.model.entities.AppUserRepo;
 import tools.vitruv.framework.remote.identity.model.entities.UserMetamodelRepo;
-import tools.vitruv.framework.remote.modules.vsums.model.entities.InconsistencyCommentMentionRepo;
-import tools.vitruv.framework.remote.modules.vsums.model.entities.InconsistencyCommentRepo;
-import tools.vitruv.framework.remote.modules.vsums.model.entities.OpenInconsistencyRepo;
 import tools.vitruv.framework.remote.vsumcore.model.entities.ViewUpdateRepo;
 import tools.vitruv.framework.remote.vsumcore.model.entities.VsumInfoRepo;
 
