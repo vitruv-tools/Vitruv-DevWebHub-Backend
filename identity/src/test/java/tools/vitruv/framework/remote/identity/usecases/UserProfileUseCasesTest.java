@@ -1,4 +1,4 @@
-package tools.vitruv.framework.remote.modules.users.usecases;
+package tools.vitruv.framework.remote.identity.usecases;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -14,11 +14,11 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
+import tools.vitruv.framework.remote.identity.model.entities.AppUser;
+import tools.vitruv.framework.remote.identity.model.entities.AppUserRepo;
+import tools.vitruv.framework.remote.identity.model.services.KnowledgeMetamodelCatalog;
+import tools.vitruv.framework.remote.identity.usecases.dtos.UpsertUserRequest;
 import tools.vitruv.framework.remote.identityapi.events.UserProfileChanged;
-import tools.vitruv.framework.remote.modules.users.model.entities.AppUser;
-import tools.vitruv.framework.remote.modules.users.model.entities.AppUserRepo;
-import tools.vitruv.framework.remote.modules.users.model.services.KnowledgeMetamodelCatalog;
-import tools.vitruv.framework.remote.modules.users.usecases.dtos.UpsertUserRequest;
 
 class UserProfileUseCasesTest {
 

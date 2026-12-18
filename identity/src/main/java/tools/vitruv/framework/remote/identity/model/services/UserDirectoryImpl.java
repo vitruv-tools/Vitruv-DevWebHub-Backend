@@ -1,12 +1,12 @@
-package tools.vitruv.framework.remote.modules.users.model.services;
+package tools.vitruv.framework.remote.identity.model.services;
 
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import tools.vitruv.framework.remote.identity.model.entities.AppUser;
+import tools.vitruv.framework.remote.identity.model.entities.AppUserRepo;
 import tools.vitruv.framework.remote.identityapi.UserDirectory;
 import tools.vitruv.framework.remote.identityapi.UserRef;
-import tools.vitruv.framework.remote.modules.users.model.entities.AppUser;
-import tools.vitruv.framework.remote.modules.users.model.entities.AppUserRepo;
 
 /** Answers {@link UserDirectory} from the user table. */
 @Service

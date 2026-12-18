@@ -1,4 +1,4 @@
-package tools.vitruv.framework.remote.modules.users.model.services;
+package tools.vitruv.framework.remote.identity.model.services;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

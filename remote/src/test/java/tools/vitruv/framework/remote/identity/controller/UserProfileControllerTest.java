@@ -1,4 +1,4 @@
-package tools.vitruv.framework.remote.modules.users.controller;
+package tools.vitruv.framework.remote.identity.controller;
 
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
@@ -23,7 +23,7 @@ import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.vitruv.framework.remote.helper.IntegrationTest;
-import tools.vitruv.framework.remote.modules.users.usecases.UserProfileUseCases;
+import tools.vitruv.framework.remote.identity.usecases.UserProfileUseCases;
 
 @IntegrationTest
 class UserProfileControllerTest {
