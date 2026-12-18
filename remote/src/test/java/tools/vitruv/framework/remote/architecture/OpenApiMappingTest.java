@@ -25,8 +25,8 @@ import org.yaml.snakeyaml.Yaml;
 /**
  * Checks that {@code VitruviusServer-openapi.yaml} documents exactly the endpoints of the REST
  * controllers: every request mapping has a path and method in the file, and the file has no path
- * or method without a mapping. Also checks that the file, which declares OpenAPI 3.1, uses no
- * keyword that only OpenAPI 3.0 knows.
+ * or method without a mapping. Also checks that the file, which declares OpenAPI 3.1, has no
+ * {@code nullable}, which only OpenAPI 3.0 knows.
  */
 class OpenApiMappingTest {
   private static final String BASE_PACKAGE = "tools.vitruv.framework.remote";

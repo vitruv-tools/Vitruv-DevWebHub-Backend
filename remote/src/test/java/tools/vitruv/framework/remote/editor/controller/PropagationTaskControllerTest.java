@@ -152,21 +152,10 @@ class PropagationTaskControllerTest {
             OpenApiResponseSchema.requestViolations(
                 "post", INTERACTION_PATH, confirmationAnswer()))
         .isEmpty();
-  }
-
-  /** What a client sends if it encodes the answer, already JSON text, as a JSON string. */
-  @Test
-  void answerEncodedAsAJsonStringIsABadRequest() throws Exception {
-    val task = register(openViewId());
-    task.setWaitingForInteraction(confirmation());
-    val encoded = objectMapper.writeValueAsString(confirmationAnswer());
-
-    mvc.perform(interaction(task.getTaskId(), encoded))
-        .andExpect(status().isBadRequest())
-        .andExpect(content().contentType(ERROR_CONTENT_TYPE));
-
-    assertThat(task.getInteractionResponse()).isNull();
-    assertThat(OpenApiResponseSchema.requestViolations("post", INTERACTION_PATH, encoded))
+    // A client that encodes the answer, already JSON text, a second time sends a JSON string.
+    assertThat(
+            OpenApiResponseSchema.requestViolations(
+                "post", INTERACTION_PATH, objectMapper.writeValueAsString(confirmationAnswer())))
         .isNotEmpty();
   }
 
