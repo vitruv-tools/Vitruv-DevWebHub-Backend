@@ -1,4 +1,4 @@
-package tools.vitruv.framework.remote.modules.users.controller;
+package tools.vitruv.framework.remote.identity.controller;
 
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -10,12 +10,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import tools.vitruv.framework.remote.identity.model.services.KnowledgeMetamodelCatalog;
+import tools.vitruv.framework.remote.identity.usecases.UserProfileUseCases;
+import tools.vitruv.framework.remote.identity.usecases.dtos.UpdateMetamodelsRequest;
+import tools.vitruv.framework.remote.identity.usecases.dtos.UpsertUserRequest;
+import tools.vitruv.framework.remote.identity.usecases.dtos.UserProfileResponse;
 import tools.vitruv.framework.remote.identityapi.KnowledgeMetamodelRef;
-import tools.vitruv.framework.remote.modules.users.model.services.KnowledgeMetamodelCatalog;
-import tools.vitruv.framework.remote.modules.users.usecases.UserProfileUseCases;
-import tools.vitruv.framework.remote.modules.users.usecases.dtos.UpdateMetamodelsRequest;
-import tools.vitruv.framework.remote.modules.users.usecases.dtos.UpsertUserRequest;
-import tools.vitruv.framework.remote.modules.users.usecases.dtos.UserProfileResponse;
 
 /**
  * User profiles and the metamodels each user knows. First sign-in issues an {@code
