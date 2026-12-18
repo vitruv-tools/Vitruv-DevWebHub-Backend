@@ -17,6 +17,12 @@
   <description>Shared technical code: base entities, error handling, JSON serialization of models, monitoring (spec 006)</description>
 
   <dependencies>
+    <!-- annotations for Spring Modulith (spec 006 T085) -->
+    <dependency>
+      <groupId>org.springframework.modulith</groupId>
+      <artifactId>spring-modulith-api</artifactId>
+      <optional>true</optional>
+    </dependency>
     <!-- Vitruvius dependencies -->
     <dependency>
       <groupId>tools.vitruv</groupId>

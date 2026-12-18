@@ -17,4 +17,13 @@
   <description>In-process contract of the VSUM core: interfaces other modules implement, events the core publishes, and the records that cross them (spec 006)</description>
 
   <!-- Only records and JDK types cross this contract; it may depend on platform-commons only (spec 006 FR-003). -->
+
+  <dependencies>
+    <!-- annotations for Spring Modulith (spec 006 T085) -->
+    <dependency>
+      <groupId>org.springframework.modulith</groupId>
+      <artifactId>spring-modulith-api</artifactId>
+      <optional>true</optional>
+    </dependency>
+  </dependencies>
 </project>

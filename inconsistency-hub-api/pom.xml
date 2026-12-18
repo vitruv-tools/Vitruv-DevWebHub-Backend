@@ -17,4 +17,13 @@
   <description>In-process contract of the Inconsistency Hub for other features: the item lookup and the item response (spec 006)</description>
 
   <!-- Only records, enums and JDK types cross this contract; it may depend on platform-commons only (spec 006 contracts/module-rules.md). -->
+
+  <dependencies>
+    <!-- annotations for Spring Modulith (spec 006 T085) -->
+    <dependency>
+      <groupId>org.springframework.modulith</groupId>
+      <artifactId>spring-modulith-api</artifactId>
+      <optional>true</optional>
+    </dependency>
+  </dependencies>
 </project>
