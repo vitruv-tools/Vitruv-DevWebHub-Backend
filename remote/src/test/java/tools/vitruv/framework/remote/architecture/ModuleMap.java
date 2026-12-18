@@ -88,16 +88,16 @@ enum ModuleMap {
       "feature-editor",
       Set.of(),
       Set.of(
-          "modules.vsums.controller.MetamodelController",
-          "modules.vsums.controller.PropagationTaskController",
-          "modules.vsums.controller.ViewController",
-          "modules.vsums.controller.VsumController",
-          "modules.vsums.usecases.dtos.CreateVsumRequestBody",
-          "modules.vsums.usecases.dtos.OpenViewRequestBody",
-          "modules.vsums.usecases.dtos.PropagationTaskStatusResponse",
-          "modules.vsums.usecases.dtos.StartAsyncUpdateResponse",
-          "modules.vsums.usecases.dtos.UpdateVsumInfoRequestBody",
-          "modules.vsums.usecases.dtos.VsumInfoResponseBody")),
+          "editor.controller.MetamodelController",
+          "editor.controller.PropagationTaskController",
+          "editor.controller.ViewController",
+          "editor.controller.VsumController",
+          "editor.usecases.dtos.CreateVsumRequestBody",
+          "editor.usecases.dtos.OpenViewRequestBody",
+          "editor.usecases.dtos.PropagationTaskStatusResponse",
+          "editor.usecases.dtos.StartAsyncUpdateResponse",
+          "editor.usecases.dtos.UpdateVsumInfoRequestBody",
+          "editor.usecases.dtos.VsumInfoResponseBody")),
   /** The assembly; it may depend on every module. */
   REMOTE(
       "remote",
@@ -112,7 +112,7 @@ enum ModuleMap {
           // Builds the Hub's use cases over mocked core services (spec 006 T040).
           "hub.usecases.InconsistencyHubReadEdgeCasesTest",
           // Shared setup of the @IntegrationTest suites in the same package.
-          "modules.vsums.controller.SystemRootInteractionPropagationTestSupport"));
+          "editor.controller.SystemRootInteractionPropagationTestSupport"));
 
   static final String BASE_PACKAGE = "tools.vitruv.framework.remote";
   private static final String INTEGRATION_TEST = BASE_PACKAGE + ".helper.IntegrationTest";
