@@ -1,0 +1,32 @@
+@startuml
+title <size:24>Editor</size>
+
+set separator none
+top to bottom direction
+
+<style>
+  root {
+    BackgroundColor: #ffffff
+    FontColor: #444444
+  }
+</style>
+
+!include <C4/C4>
+!include <C4/C4_Context>
+!include <C4/C4_Component>
+
+System_Boundary("VitruviusServerApplication_boundary", "VitruviusServerApplication", $tags="") {
+  Container_Boundary("VitruviusServerApplication.VitruviusServerApplication_boundary", "VitruviusServerApplication", $tags="") {
+    Component(VitruviusServerApplication.VitruviusServerApplication.Coreapi, "Coreapi", $techn="Module", $descr="", $tags="", $link="")
+    Component(VitruviusServerApplication.VitruviusServerApplication.Hubapi, "Hubapi", $techn="Module", $descr="", $tags="", $link="")
+    Component(VitruviusServerApplication.VitruviusServerApplication.Editor, "Editor", $techn="Module", $descr="", $tags="", $link="")
+  }
+
+}
+
+Rel(VitruviusServerApplication.VitruviusServerApplication.Editor, VitruviusServerApplication.VitruviusServerApplication.Coreapi, "uses", $techn="", $tags="", $link="")
+Rel(VitruviusServerApplication.VitruviusServerApplication.Editor, VitruviusServerApplication.VitruviusServerApplication.Hubapi, "uses", $techn="", $tags="", $link="")
+
+SHOW_LEGEND(true)
+hide stereotypes
+@enduml

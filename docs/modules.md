@@ -1,6 +1,11 @@
 # Backend modules
 
-The backend becomes a modular monolith (spec 006 in `vitruv-devwebhub-specs`, FR-001; module map and ownership from its `data-model.md`). Each module is its own Maven module; [`ModuleMap`](../remote/src/test/java/tools/vitruv/framework/remote/architecture/ModuleMap.java) maps each module to its Java package for the rules. [`ModuleRulesTest`](../remote/src/test/java/tools/vitruv/framework/remote/architecture/ModuleRulesTest.java) checks the allowed dependencies; every violation fails the build. It sees the main classes of all modules but only the test classes of `remote`.
+The backend becomes a modular monolith (spec 006 in `vitruv-devwebhub-specs`, FR-001; module map and ownership from its `data-model.md`). Each module is its own Maven module and one direct sub-package of `tools.vitruv.framework.remote`, which makes it a module for Spring Modulith. Its `package-info.java` declares the modules it may use (`@ApplicationModule(allowedDependencies = …)`); its sub-packages are internal unless marked `@NamedInterface`. Two tests in `remote` check the rules; every violation fails the build:
+
+- [`ModulithTest`](../remote/src/test/java/tools/vitruv/framework/remote/architecture/ModulithTest.java) runs Spring Modulith's `verify()`: allowed dependencies, no access to another module's internal packages, no cycles. It checks the main classes of all modules, no test classes.
+- [`ModuleRulesTest`](../remote/src/test/java/tools/vitruv/framework/remote/architecture/ModuleRulesTest.java) checks what Spring Modulith does not: every class belongs to a module, `core-api` exposes no EMF or Vitruv types, and entities and repositories are used only by their owning module. [`ModuleMap`](../remote/src/test/java/tools/vitruv/framework/remote/architecture/ModuleMap.java) maps each module to its package. These rules see the main classes of all modules but only the test classes of `remote`.
+
+[`HubModuleTest`](../remote/src/test/java/tools/vitruv/framework/remote/hub/HubModuleTest.java) and [`EditorModuleTest`](../remote/src/test/java/tools/vitruv/framework/remote/editor/EditorModuleTest.java) start one module alone (`@ApplicationModuleTest`) with the other modules' ports mocked. [`ModuleDiagramsTest`](../remote/src/test/java/tools/vitruv/framework/remote/architecture/ModuleDiagramsTest.java) writes the [module diagrams](modules/) (PlantUML): [the dependencies between modules](modules/components.puml) (without `config`, which no module uses and which uses none) and one diagram per module; commit them when they change.
 
 ## Modules
 
@@ -14,13 +19,13 @@ The backend becomes a modular monolith (spec 006 in `vitruv-devwebhub-specs`, FR
 | `identity` | `identity` | Token claims, user profiles, knowledge metamodels, name search | `identity-api`, `core-api`, `platform-commons` | `users`, `user-metamodels` |
 | `feature-inconsistency-hub` | `hub` | The Hub: items, context, comments, resolution | `inconsistency-hub-api`, `core-api`, `identity-api`, `platform-commons` | `open-inconsistencies`, `inconsistency-comments`, `inconsistency-comment-mentions` |
 | `feature-editor` | `editor` | REST API for VSUMs, views, metamodels and tasks | `core-api`, `inconsistency-hub-api`, `identity-api`, `platform-commons` | – |
-| `remote` (assembly) | base package and `config`; tests in `architecture` and `helper`, and every `@IntegrationTest` suite, whatever its package | Application, web configuration, `@IntegrationTest` suites | all | – |
+| `remote` (assembly) | base package and `config` (a module of its own for Spring Modulith, without declared dependencies); tests in `architecture` and `helper`, and every `@IntegrationTest` suite, whatever its package | Application, web configuration, `@IntegrationTest` suites | all (`config`: only the modules' APIs) | – |
 
 Packages are relative to `tools.vitruv.framework.remote`. `platform-realtime` and `metamodel-catalog` are reserved and created with their first user. No JPA relation crosses a module; other modules refer to these tables by ID.
 
 ## Adding a module
 
-A new module gets its own direct sub-package of `tools.vitruv.framework.remote` (the convention of Spring Modulith), an entry in `ModuleMap`, and an entry in `ALLOWED` and a dependency rule in `ModuleRulesTest`. Its Maven module goes into the `<modules>` of `pom.xml`, into the dependencies of `remote/pom.xml` and into the dependencies of [`coverage-report/pom.xml`](../coverage-report/pom.xml). Sonar reads the aggregate report of `coverage-report` (profile `coverage`) and each module's own report. JaCoCo's `report-aggregate` reads only direct dependencies: without the entry, the new module's classes get the coverage of its own tests only, not of tests in other modules (spec 006 decision 71).
+A new module gets its own direct sub-package of `tools.vitruv.framework.remote`, a `package-info.java` with `@ApplicationModule(allowedDependencies = …)` (write `"coreapi :: **"` to allow a module's base package and all its named interfaces), an entry in `ModuleMap` and in `ModulithTest.modulesAreTheKnownOnes`. Its Maven module declares `spring-modulith-api` as an optional dependency (for the annotations) and goes into the `<modules>` of `pom.xml`, into the dependencies of `remote/pom.xml` and into the dependencies of [`coverage-report/pom.xml`](../coverage-report/pom.xml). Sonar reads the aggregate report of `coverage-report` (profile `coverage`) and each module's own report. JaCoCo's `report-aggregate` reads only direct dependencies: without the entry, the new module's classes get the coverage of its own tests only, not of tests in other modules (spec 006 decision 71).
 
 ## Joint spec requirements by module
 
