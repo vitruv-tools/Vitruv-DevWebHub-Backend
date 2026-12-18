@@ -29,25 +29,25 @@ enum ModuleMap {
   VSUM_CORE(
       "vsum-core",
       Set.of(
-          "modules.vsums.async",
-          "modules.vsums.model.manager",
-          "modules.vsums.model.services",
-          "modules.vsums.model.wrapper",
-          "modules.vsums.queries",
-          "modules.vsums.usecases.strategies",
-          "modules.vsums.usecasesimpls"),
+          "vsumcore.async",
+          "vsumcore.model.manager",
+          "vsumcore.model.services",
+          "vsumcore.model.wrapper",
+          "vsumcore.queries",
+          "vsumcore.usecases.strategies",
+          "vsumcore.usecasesimpls"),
       Set.of(
-          "config.PropagationExecutorConfig",
-          "config.PropagationProperties",
-          "config.VsumProperties",
-          "modules.vsums.model.entities.ViewUpdate",
-          "modules.vsums.model.entities.ViewUpdateRepo",
-          "modules.vsums.model.entities.VsumInfo",
-          "modules.vsums.model.entities.VsumInfoRepo",
-          "modules.vsums.usecases.PropagationTaskUseCases",
-          "modules.vsums.usecases.ViewUseCases",
-          "modules.vsums.usecases.VsumInfoUseCases",
-          "modules.vsums.usecases.VsumUseCases")),
+          "vsumcore.config.PropagationExecutorConfig",
+          "vsumcore.config.PropagationProperties",
+          "vsumcore.config.VsumProperties",
+          "vsumcore.model.entities.ViewUpdate",
+          "vsumcore.model.entities.ViewUpdateRepo",
+          "vsumcore.model.entities.VsumInfo",
+          "vsumcore.model.entities.VsumInfoRepo",
+          "vsumcore.usecases.PropagationTaskUseCases",
+          "vsumcore.usecases.ViewUseCases",
+          "vsumcore.usecases.VsumInfoUseCases",
+          "vsumcore.usecases.VsumUseCases")),
   IDENTITY(
       "identity",
       Set.of(
@@ -108,7 +108,7 @@ enum ModuleMap {
           "config.JacksonConfig",
           "config.PropertiesConfig",
           // Checks the Hub's snapshot of a blocked commit across modules (spec 006 T038).
-          "modules.vsums.async.AsyncPropagationCommitSnapshotTest",
+          "vsumcore.async.AsyncPropagationCommitSnapshotTest",
           // Builds the Hub's use cases over mocked core services (spec 006 T040).
           "modules.vsums.usecases.InconsistencyHubReadEdgeCasesTest",
           // Shared setup of the @IntegrationTest suites in the same package.
