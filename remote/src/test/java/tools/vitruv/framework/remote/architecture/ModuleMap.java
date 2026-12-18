@@ -7,124 +7,46 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The logical modules of spec 006 (data-model.md, module map) as class sets, until PR 8.1 gives
- * each module its own package. Names are relative to {@link #BASE_PACKAGE}; a package ending in
- * {@code ..} includes its sub-packages. A class belongs to the module of its top-level class; a
- * test class {@code XTest} belongs to the module of class {@code X}, and the
- * {@code @IntegrationTest} suites belong to the assembly.
+ * The modules of spec 006 (data-model.md, module map). Each module is one direct sub-package of
+ * {@link #BASE_PACKAGE}, the convention of Spring Modulith; the assembly has the base package and
+ * the packages of its configuration and test support. A class belongs to the module of its
+ * top-level class. Tests belong to the module of their package, except those that span modules:
+ * the {@code @IntegrationTest} suites and {@link #ASSEMBLY_TESTS} belong to the assembly.
  */
 enum ModuleMap {
-  PLATFORM_COMMONS(
-      "platform-commons",
-      Set.of("platformcommons", "platformcommons.apm", "platformcommons.entities", "platformcommons.utils.."),
-      Set.of("platformcommons.config.GlobalExceptionHandler")),
-  CORE_API("core-api", Set.of("coreapi.."), Set.of()),
-  IDENTITY_API("identity-api", Set.of("identityapi.."), Set.of()),
-  INCONSISTENCY_HUB_API(
-      "inconsistency-hub-api",
-      Set.of("hubapi.."),
-      Set.of(
-          "hubapi.OpenInconsistencyState",
-          "hubapi.OpenInconsistencyResponse")),
-  VSUM_CORE(
-      "vsum-core",
-      Set.of(
-          "vsumcore.async",
-          "vsumcore.model.manager",
-          "vsumcore.model.services",
-          "vsumcore.model.wrapper",
-          "vsumcore.queries",
-          "vsumcore.usecases.strategies",
-          "vsumcore.usecasesimpls"),
-      Set.of(
-          "vsumcore.config.PropagationExecutorConfig",
-          "vsumcore.config.PropagationProperties",
-          "vsumcore.config.VsumProperties",
-          "vsumcore.model.entities.ViewUpdate",
-          "vsumcore.model.entities.ViewUpdateRepo",
-          "vsumcore.model.entities.VsumInfo",
-          "vsumcore.model.entities.VsumInfoRepo",
-          "vsumcore.usecases.PropagationTaskUseCases",
-          "vsumcore.usecases.ViewUseCases",
-          "vsumcore.usecases.VsumInfoUseCases",
-          "vsumcore.usecases.VsumUseCases")),
-  IDENTITY(
-      "identity",
-      Set.of(
-          "identity.controller",
-          "identity.model.entities",
-          "identity.usecases.."),
-      Set.of(
-          "identity.model.services.KnowledgeMetamodelCatalog",
-          "identity.model.services.UserDirectoryImpl")),
-  FEATURE_INCONSISTENCY_HUB(
-      "feature-inconsistency-hub",
-      Set.of(),
-      Set.of(
-          "hub.model.services.MentionKind",
-          "hub.model.services.MentionService",
-          "hub.controller.InconsistencyController",
-          "hub.model.entities.InconsistencyComment",
-          "hub.model.entities.InconsistencyCommentMention",
-          "hub.model.entities.InconsistencyCommentMentionRepo",
-          "hub.model.entities.InconsistencyCommentRepo",
-          "hub.model.entities.OpenInconsistency",
-          "hub.model.entities.OpenInconsistencyRepo",
-          "hub.usecases.InconsistencyItemsImpl",
-          "hub.usecases.InconsistencyModelSnapshotEnricher",
-          "hub.usecases.InconsistencyParkingHandler",
-          "hub.usecases.InconsistencyPropagationGuard",
-          "hub.usecases.InconsistencyPropagationListener",
-          "hub.usecases.InconsistencyUseCases",
-          "hub.usecases.InconsistencyVisualizationUseCases",
-          "hub.usecases.dtos.CommentMentionResponse",
-          "hub.usecases.dtos.CreateInconsistencyCommentRequest",
-          "hub.usecases.dtos.InconsistencyCommentResponse",
-          "hub.usecases.dtos.InconsistencyContextResponse",
-          "hub.usecases.dtos.InconsistencyModelSnapshotResponse",
-          "hub.usecases.dtos.RecordInconsistencyResolutionRequest",
-          "hub.usecases.dtos.ViewUpdateSummaryResponse")),
-  FEATURE_EDITOR(
-      "feature-editor",
-      Set.of(),
-      Set.of(
-          "editor.controller.MetamodelController",
-          "editor.controller.PropagationTaskController",
-          "editor.controller.ViewController",
-          "editor.controller.VsumController",
-          "editor.usecases.dtos.CreateVsumRequestBody",
-          "editor.usecases.dtos.OpenViewRequestBody",
-          "editor.usecases.dtos.PropagationTaskStatusResponse",
-          "editor.usecases.dtos.StartAsyncUpdateResponse",
-          "editor.usecases.dtos.UpdateVsumInfoRequestBody",
-          "editor.usecases.dtos.VsumInfoResponseBody")),
+  PLATFORM_COMMONS("platform-commons", ".platformcommons.."),
+  CORE_API("core-api", ".coreapi.."),
+  IDENTITY_API("identity-api", ".identityapi.."),
+  INCONSISTENCY_HUB_API("inconsistency-hub-api", ".hubapi.."),
+  VSUM_CORE("vsum-core", ".vsumcore.."),
+  IDENTITY("identity", ".identity.."),
+  FEATURE_INCONSISTENCY_HUB("feature-inconsistency-hub", ".hub.."),
+  FEATURE_EDITOR("feature-editor", ".editor.."),
   /** The assembly; it may depend on every module. */
-  REMOTE(
-      "remote",
-      Set.of("architecture", "helper"),
-      Set.of(
-          "VitruviusServerApplication",
-          "config.CorsConfig",
-          "config.JacksonConfig",
-          "config.PropertiesConfig",
-          // Checks the Hub's snapshot of a blocked commit across modules (spec 006 T038).
-          "vsumcore.async.AsyncPropagationCommitSnapshotTest",
-          // Builds the Hub's use cases over mocked core services (spec 006 T040).
-          "hub.usecases.InconsistencyHubReadEdgeCasesTest",
-          // Shared setup of the @IntegrationTest suites in the same package.
-          "editor.controller.SystemRootInteractionPropagationTestSupport"));
+  REMOTE("remote", "", ".architecture", ".config", ".helper");
 
   static final String BASE_PACKAGE = "tools.vitruv.framework.remote";
   private static final String INTEGRATION_TEST = BASE_PACKAGE + ".helper.IntegrationTest";
 
-  private final String moduleName;
-  private final Set<String> packages;
-  private final Set<String> classes;
+  /** Test code in a module's package that uses several modules but is not an integration test. */
+  private static final Set<String> ASSEMBLY_TESTS =
+      Set.of(
+          // Checks the Hub's snapshot of a blocked commit across modules (spec 006 T038).
+          BASE_PACKAGE + ".vsumcore.async.AsyncPropagationCommitSnapshotTest",
+          // Builds the Hub's use cases over mocked core services (spec 006 T040).
+          BASE_PACKAGE + ".hub.usecases.InconsistencyHubReadEdgeCasesTest",
+          // Shared setup of the @IntegrationTest suites in the same package.
+          BASE_PACKAGE + ".editor.controller.SystemRootInteractionPropagationTestSupport");
 
-  ModuleMap(String moduleName, Set<String> packages, Set<String> classes) {
+  private final String moduleName;
+  private final DescribedPredicate<JavaClass> inPackages;
+
+  /** The packages are ArchUnit package identifiers relative to {@link #BASE_PACKAGE}. */
+  ModuleMap(String moduleName, String... packages) {
     this.moduleName = moduleName;
-    this.packages = packages;
-    this.classes = classes;
+    this.inPackages =
+        JavaClass.Predicates.resideInAnyPackage(
+            Arrays.stream(packages).map(name -> BASE_PACKAGE + name).toArray(String[]::new));
   }
 
   String moduleName() {
@@ -138,23 +60,11 @@ enum ModuleMap {
 
   boolean contains(JavaClass javaClass) {
     JavaClass topLevel = topLevel(javaClass);
-    if (!topLevel.getName().startsWith(BASE_PACKAGE + ".")) {
-      return false;
-    }
-    if (topLevel.isAnnotatedWith(INTEGRATION_TEST)) {
+    if (topLevel.isAnnotatedWith(INTEGRATION_TEST)
+        || ASSEMBLY_TESTS.contains(topLevel.getName())) {
       return this == REMOTE;
     }
-    String name = topLevel.getName().substring(BASE_PACKAGE.length()).replaceFirst("^\\.", "");
-    // A class listed by name belongs to the listing module, even inside another module's package.
-    if (Arrays.stream(values()).anyMatch(module -> module.lists(name))) {
-      return lists(name);
-    }
-    String packageName = name.contains(".") ? name.substring(0, name.lastIndexOf('.')) : "";
-    return packages.stream().anyMatch(pattern -> inPackage(packageName, pattern));
-  }
-
-  private boolean lists(String name) {
-    return classes.contains(name) || classes.contains(name.replaceFirst("Tests?$", ""));
+    return inPackages.test(topLevel);
   }
 
   /** All modules that contain the class; a mapped class has exactly one. */
@@ -169,14 +79,6 @@ enum ModuleMap {
       current = current.getEnclosingClass().get();
     }
     return current;
-  }
-
-  private static boolean inPackage(String packageName, String pattern) {
-    if (pattern.endsWith("..")) {
-      String parent = pattern.substring(0, pattern.length() - 2);
-      return packageName.equals(parent) || packageName.startsWith(parent + ".");
-    }
-    return packageName.equals(pattern);
   }
 
   @Override
