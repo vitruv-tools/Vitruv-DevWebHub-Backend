@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.RequestBuilder;
 import tools.vitruv.change.interaction.ConfirmationUserInteraction;
 import tools.vitruv.change.interaction.InteractionFactory;
 import tools.vitruv.framework.remote.helper.IntegrationTest;
+import tools.vitruv.framework.remote.helper.OpenApiResponseSchema;
 import tools.vitruv.framework.remote.vsumcore.async.AsyncTaskStatus;
 import tools.vitruv.framework.remote.vsumcore.async.PropagationTaskRegistry;
 
@@ -32,6 +33,8 @@ import tools.vitruv.framework.remote.vsumcore.async.PropagationTaskRegistry;
 class PropagationTaskControllerTest {
   /** The global exception handler sends the exception's reason or message as text. */
   private static final String ERROR_CONTENT_TYPE = "text/plain;charset=UTF-8";
+
+  private static final String INTERACTION_PATH = "/api/v1/tasks/{taskId}/interaction";
 
   private static final String INTERACTION_ECLASS =
       "http://vitruv.tools/metamodels/change/interaction/1.0#//";
@@ -145,6 +148,26 @@ class PropagationTaskControllerTest {
         .andExpect(content().string(""));
 
     assertThat(task.getInteractionResponse()).isNotNull();
+    assertThat(
+            OpenApiResponseSchema.requestViolations(
+                "post", INTERACTION_PATH, confirmationAnswer()))
+        .isEmpty();
+  }
+
+  /** What a client sends if it encodes the answer, already JSON text, as a JSON string. */
+  @Test
+  void answerEncodedAsAJsonStringIsABadRequest() throws Exception {
+    val task = register(openViewId());
+    task.setWaitingForInteraction(confirmation());
+    val encoded = objectMapper.writeValueAsString(confirmationAnswer());
+
+    mvc.perform(interaction(task.getTaskId(), encoded))
+        .andExpect(status().isBadRequest())
+        .andExpect(content().contentType(ERROR_CONTENT_TYPE));
+
+    assertThat(task.getInteractionResponse()).isNull();
+    assertThat(OpenApiResponseSchema.requestViolations("post", INTERACTION_PATH, encoded))
+        .isNotEmpty();
   }
 
   @Test
@@ -238,13 +261,18 @@ class PropagationTaskControllerTest {
     return taskRegistry.register(taskId, viewId);
   }
 
+  /** The status body, after checking it against the OpenAPI file. */
   private String statusBody(AsyncTaskStatus task) throws Exception {
-    return mvc.perform(get("/v1/tasks/" + task.getTaskId()))
-        .andExpect(status().isOk())
-        .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-        .andReturn()
-        .getResponse()
-        .getContentAsString();
+    val body =
+        mvc.perform(get("/v1/tasks/" + task.getTaskId()))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    assertThat(OpenApiResponseSchema.violations("get", "/api/v1/tasks/{taskId}", "200", body))
+        .isEmpty();
+    return body;
   }
 
   /** The status body with the task's ids and times; the other arguments are JSON or null. */

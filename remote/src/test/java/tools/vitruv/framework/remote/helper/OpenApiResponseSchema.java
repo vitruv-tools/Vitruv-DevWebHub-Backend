@@ -18,12 +18,14 @@ import java.util.UUID;
 import org.yaml.snakeyaml.Yaml;
 
 /**
- * Checks a response body against the {@code application/json} schema that {@code
+ * Checks a response or request body against the {@code application/json} schema that {@code
  * VitruviusServer-openapi.yaml} declares for an operation. Supports {@code $ref}, {@code oneOf},
- * {@code type}, {@code nullable}, {@code enum}, {@code properties}, {@code required}, {@code
- * items}, {@code maxItems}, {@code format} ({@code uuid}, {@code date-time}) and {@code
- * additionalProperties: true}; a schema with any other keyword, or an unresolvable {@code $ref},
- * throws instead of passing unchecked.
+ * {@code type} (a name or, as in OpenAPI 3.1, a name and {@code "null"}), {@code enum}, {@code
+ * properties}, {@code required}, {@code items}, {@code maxItems}, {@code format} ({@code uuid},
+ * {@code date-time}) and {@code additionalProperties: true}; a schema with any other keyword, such
+ * as the OpenAPI 3.0 {@code nullable}, or an unresolvable {@code $ref}, throws instead of passing
+ * unchecked. An object schema with neither {@code properties} nor {@code additionalProperties:
+ * true} must be empty, because generated clients type it so.
  */
 public final class OpenApiResponseSchema {
   private static final Path OPENAPI_FILE = Path.of("..", "VitruviusServer-openapi.yaml");
@@ -33,7 +35,6 @@ public final class OpenApiResponseSchema {
           "$ref",
           "oneOf",
           "type",
-          "nullable",
           "enum",
           "properties",
           "required",
@@ -60,11 +61,30 @@ public final class OpenApiResponseSchema {
   public static List<String> violations(String method, String path, String status, String body) {
     Map<String, Object> document = load();
     Map<String, Object> operation = child(child(child(document, "paths"), path), method);
-    Map<String, Object> content =
-        child(child(child(child(operation, "responses"), status), "content"), "application/json");
+    Map<String, Object> responses = child(child(operation, "responses"), status);
+    return bodyViolations(document, responses, method + " " + path + " " + status, body);
+  }
+
+  /**
+   * Returns how the body violates the declared schema of the operation's request body, or an empty
+   * list if it matches.
+   *
+   * @param method the HTTP method, e.g. {@code post}
+   * @param path the path as written in the file, e.g. {@code /api/v1/tasks/{taskId}/interaction}
+   * @param body the request body as a client sends it
+   */
+  public static List<String> requestViolations(String method, String path, String body) {
+    Map<String, Object> document = load();
+    Map<String, Object> operation = child(child(child(document, "paths"), path), method);
+    return bodyViolations(
+        document, child(operation, "requestBody"), method + " " + path + " request", body);
+  }
+
+  private static List<String> bodyViolations(
+      Map<String, Object> document, Map<String, Object> declared, String label, String body) {
+    Map<String, Object> content = child(child(declared, "content"), "application/json");
     if (!content.containsKey("schema")) {
-      throw new IllegalArgumentException(
-          "No application/json schema for " + method + " " + path + " " + status);
+      throw new IllegalArgumentException("No application/json schema for " + label);
     }
     List<String> violations = new ArrayList<>();
     try {
@@ -96,14 +116,24 @@ public final class OpenApiResponseSchema {
       checkOneOf(document, schema, node, at, violations);
       return;
     }
-    if (node.isNull() && Boolean.TRUE.equals(schema.get("nullable"))) {
+    Object declared = schema.get("type");
+    if (declared == null) {
       return;
     }
-    Object type = schema.get("type");
-    if (type == null) {
+    List<?> types = declared instanceof List<?> names ? names : List.of(declared);
+    if (node.isNull() && types.contains("null")) {
       return;
     }
-    switch (type.toString()) {
+    List<?> nonNull = types.stream().filter(name -> !"null".equals(name)).toList();
+    if (nonNull.isEmpty()) {
+      expect(node.isNull(), "null", node, at, violations);
+      return;
+    }
+    if (nonNull.size() > 1) {
+      throw new IllegalArgumentException(at + ": unsupported type " + declared);
+    }
+    String type = nonNull.get(0).toString();
+    switch (type) {
       case "object" -> checkObject(document, schema, node, at, violations);
       case "array" -> checkArray(document, schema, node, at, violations);
       case "string" -> checkString(schema, node, at, violations);
@@ -122,7 +152,11 @@ public final class OpenApiResponseSchema {
   private static void requireSupported(Map<String, Object> schema, String at) {
     for (String keyword : schema.keySet()) {
       if (!KEYWORDS.contains(keyword)) {
-        throw new IllegalArgumentException(at + ": unsupported schema keyword " + keyword);
+        throw new IllegalArgumentException(
+            at
+                + ": unsupported schema keyword "
+                + keyword
+                + ("nullable".equals(keyword) ? " (OpenAPI 3.0; 3.1 ignores it)" : ""));
       }
     }
     Object additional = schema.get("additionalProperties");
@@ -175,6 +209,13 @@ public final class OpenApiResponseSchema {
       List<String> violations) {
     if (!expect(node.isObject(), "an object", node, at, violations)) {
       return;
+    }
+    if (!schema.containsKey("properties")
+        && !Boolean.TRUE.equals(schema.get("additionalProperties"))
+        && !node.isEmpty()) {
+      List<String> names = new ArrayList<>();
+      node.fieldNames().forEachRemaining(names::add);
+      violations.add(at + ": declares no properties but has " + names);
     }
     for (Object required : list(schema.get("required"))) {
       if (!node.has(required.toString())) {

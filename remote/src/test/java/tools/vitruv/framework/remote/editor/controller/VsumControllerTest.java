@@ -23,6 +23,7 @@ import tools.vitruv.framework.remote.editor.usecases.dtos.CreateVsumRequestBody;
 import tools.vitruv.framework.remote.editor.usecases.dtos.UpdateVsumInfoRequestBody;
 import tools.vitruv.framework.remote.editor.usecases.dtos.VsumInfoResponseBody;
 import tools.vitruv.framework.remote.helper.IntegrationTest;
+import tools.vitruv.framework.remote.helper.OpenApiResponseSchema;
 
 /**
  * VSUM endpoints of the Editor. Besides the walk-through in {@link #test()}, each endpoint's
@@ -308,6 +309,13 @@ class VsumControllerTest {
                 + "  \"_id\" : \"<id>\"",
             "  \"eClass\" : \"http://vitruv.tools/methodologisttemplate/model2#//Root\",\n"
                 + "  \"_id\" : \"<id>\"");
+    assertThat(
+            OpenApiResponseSchema.violations(
+                "post",
+                "/api/v1/vsums/{vsumId}/view-types/{viewTypeName}/selectors",
+                "200",
+                response.getContentAsString()))
+        .isEmpty();
   }
 
   @Test

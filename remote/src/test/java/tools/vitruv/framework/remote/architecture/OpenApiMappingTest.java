@@ -8,6 +8,7 @@ import java.io.Reader;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -24,7 +25,8 @@ import org.yaml.snakeyaml.Yaml;
 /**
  * Checks that {@code VitruviusServer-openapi.yaml} documents exactly the endpoints of the REST
  * controllers: every request mapping has a path and method in the file, and the file has no path
- * or method without a mapping.
+ * or method without a mapping. Also checks that the file, which declares OpenAPI 3.1, uses no
+ * keyword that only OpenAPI 3.0 knows.
  */
 class OpenApiMappingTest {
   private static final String BASE_PACKAGE = "tools.vitruv.framework.remote";
@@ -44,6 +46,32 @@ class OpenApiMappingTest {
 
     assertThat(undocumented).as("mappings missing in %s", OPENAPI_FILE).isEmpty();
     assertThat(unmapped).as("operations in %s without a mapping", OPENAPI_FILE).isEmpty();
+  }
+
+  @Test
+  void openApiFileDeclaresNullValuesAsOpenApi31Does() throws Exception {
+    Set<String> nullable = new TreeSet<>();
+    try (Reader reader = Files.newBufferedReader(OPENAPI_FILE)) {
+      collectKey(new Yaml().load(reader), "nullable", "", nullable);
+    }
+
+    assertThat(nullable).as("nullable, which OpenAPI 3.1 ignores, in %s", OPENAPI_FILE).isEmpty();
+  }
+
+  private static void collectKey(Object value, String key, String at, Set<String> found) {
+    if (value instanceof Map<?, ?> map) {
+      map.forEach(
+          (name, child) -> {
+            if (key.equals(name)) {
+              found.add(at);
+            }
+            collectKey(child, key, at + "/" + name, found);
+          });
+    } else if (value instanceof List<?> list) {
+      for (int i = 0; i < list.size(); i++) {
+        collectKey(list.get(i), key, at + "/" + i, found);
+      }
+    }
   }
 
   private static String contextPath() throws IOException {
