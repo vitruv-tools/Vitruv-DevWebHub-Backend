@@ -1,4 +1,4 @@
-package tools.vitruv.framework.remote.modules.users.model.services;
+package tools.vitruv.framework.remote.identity.model.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;

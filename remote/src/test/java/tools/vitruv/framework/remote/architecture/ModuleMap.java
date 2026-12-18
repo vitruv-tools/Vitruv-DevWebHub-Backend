@@ -51,12 +51,12 @@ enum ModuleMap {
   IDENTITY(
       "identity",
       Set.of(
-          "modules.users.controller",
-          "modules.users.model.entities",
-          "modules.users.usecases.."),
+          "identity.controller",
+          "identity.model.entities",
+          "identity.usecases.."),
       Set.of(
-          "modules.users.model.services.KnowledgeMetamodelCatalog",
-          "modules.users.model.services.UserDirectoryImpl")),
+          "identity.model.services.KnowledgeMetamodelCatalog",
+          "identity.model.services.UserDirectoryImpl")),
   FEATURE_INCONSISTENCY_HUB(
       "feature-inconsistency-hub",
       Set.of(),

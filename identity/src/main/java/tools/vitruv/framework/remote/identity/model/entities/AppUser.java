@@ -1,4 +1,4 @@
-package tools.vitruv.framework.remote.modules.users.model.entities;
+package tools.vitruv.framework.remote.identity.model.entities;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;

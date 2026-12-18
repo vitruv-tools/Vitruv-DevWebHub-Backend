@@ -1,4 +1,4 @@
-package tools.vitruv.framework.remote.modules.users.usecases;
+package tools.vitruv.framework.remote.identity.usecases;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -16,14 +16,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import tools.vitruv.framework.remote.identity.model.entities.AppUser;
+import tools.vitruv.framework.remote.identity.model.entities.AppUserRepo;
+import tools.vitruv.framework.remote.identity.model.entities.UserMetamodel;
+import tools.vitruv.framework.remote.identity.model.services.KnowledgeMetamodelCatalog;
+import tools.vitruv.framework.remote.identity.usecases.dtos.UpdateMetamodelsRequest;
+import tools.vitruv.framework.remote.identity.usecases.dtos.UpsertUserRequest;
+import tools.vitruv.framework.remote.identity.usecases.dtos.UserProfileResponse;
 import tools.vitruv.framework.remote.identityapi.events.UserProfileChanged;
-import tools.vitruv.framework.remote.modules.users.model.entities.AppUser;
-import tools.vitruv.framework.remote.modules.users.model.entities.AppUserRepo;
-import tools.vitruv.framework.remote.modules.users.model.entities.UserMetamodel;
-import tools.vitruv.framework.remote.modules.users.model.services.KnowledgeMetamodelCatalog;
-import tools.vitruv.framework.remote.modules.users.usecases.dtos.UpdateMetamodelsRequest;
-import tools.vitruv.framework.remote.modules.users.usecases.dtos.UpsertUserRequest;
-import tools.vitruv.framework.remote.modules.users.usecases.dtos.UserProfileResponse;
 
 /** Use cases for user profiles: sign-in with profile tokens, listing, and metamodel selection. */
 @Service
