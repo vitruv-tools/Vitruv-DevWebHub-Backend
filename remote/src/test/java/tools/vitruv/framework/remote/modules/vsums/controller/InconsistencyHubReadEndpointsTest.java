@@ -34,10 +34,10 @@ import tools.vitruv.framework.remote.helper.IntegrationTest;
 import tools.vitruv.framework.remote.hubapi.OpenInconsistencyState;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.OpenInconsistency;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.OpenInconsistencyRepo;
-import tools.vitruv.framework.remote.modules.vsums.model.entities.ViewUpdate;
-import tools.vitruv.framework.remote.modules.vsums.model.entities.ViewUpdateRepo;
-import tools.vitruv.framework.remote.modules.vsums.model.manager.ViewManager;
-import tools.vitruv.framework.remote.modules.vsums.model.services.ViewService;
+import tools.vitruv.framework.remote.vsumcore.model.entities.ViewUpdate;
+import tools.vitruv.framework.remote.vsumcore.model.entities.ViewUpdateRepo;
+import tools.vitruv.framework.remote.vsumcore.model.manager.ViewManager;
+import tools.vitruv.framework.remote.vsumcore.model.services.ViewService;
 
 /**
  * Records the Hub's read responses that change their data source in spec 006 PR 4.2: context,

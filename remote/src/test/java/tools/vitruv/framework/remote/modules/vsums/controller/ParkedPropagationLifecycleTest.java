@@ -19,7 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.vitruv.framework.remote.coreapi.commands.TaskState;
 import tools.vitruv.framework.remote.helper.IntegrationTest;
-import tools.vitruv.framework.remote.modules.vsums.model.entities.ViewUpdateRepo;
+import tools.vitruv.framework.remote.vsumcore.model.entities.ViewUpdateRepo;
 
 /**
  * A real propagation parks on a question and is answered later: parking stores the model snapshot

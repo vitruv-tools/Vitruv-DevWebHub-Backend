@@ -20,10 +20,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.vitruv.framework.remote.helper.IntegrationTest;
 import tools.vitruv.framework.remote.helper.OpenApiResponseSchema;
-import tools.vitruv.framework.remote.modules.vsums.model.manager.VsumManager;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.CreateVsumRequestBody;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.OpenViewRequestBody;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.VsumInfoResponseBody;
+import tools.vitruv.framework.remote.vsumcore.model.manager.VsumManager;
 
 /**
  * View endpoints of the Editor. Besides the walk-through in {@link #test()}, each endpoint's

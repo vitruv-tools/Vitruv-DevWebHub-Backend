@@ -16,12 +16,12 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.vitruv.framework.remote.coreapi.commands.TaskState;
 import tools.vitruv.framework.remote.helper.IntegrationTest;
-import tools.vitruv.framework.remote.modules.vsums.async.PropagationTaskRegistry;
-import tools.vitruv.framework.remote.modules.vsums.async.ServerInteractionResultProvider;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.CreateVsumRequestBody;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.OpenViewRequestBody;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.PropagationTaskStatusResponse;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.VsumInfoResponseBody;
+import tools.vitruv.framework.remote.vsumcore.async.PropagationTaskRegistry;
+import tools.vitruv.framework.remote.vsumcore.async.ServerInteractionResultProvider;
 
 /**
  * Exercises the {@link TaskState#WAITING_USER_INTERACTION} path via REST. SystemRootVsum does

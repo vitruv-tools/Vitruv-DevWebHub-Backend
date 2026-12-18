@@ -7,8 +7,8 @@ import tools.vitruv.framework.remote.modules.users.model.entities.UserMetamodelR
 import tools.vitruv.framework.remote.modules.vsums.model.entities.InconsistencyCommentMentionRepo;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.InconsistencyCommentRepo;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.OpenInconsistencyRepo;
-import tools.vitruv.framework.remote.modules.vsums.model.entities.ViewUpdateRepo;
-import tools.vitruv.framework.remote.modules.vsums.model.entities.VsumInfoRepo;
+import tools.vitruv.framework.remote.vsumcore.model.entities.ViewUpdateRepo;
+import tools.vitruv.framework.remote.vsumcore.model.entities.VsumInfoRepo;
 
 /** Deletes all rows from the application's repositories between tests. */
 @Component
