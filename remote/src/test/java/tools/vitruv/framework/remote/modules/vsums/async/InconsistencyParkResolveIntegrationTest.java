@@ -28,6 +28,9 @@ import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.CreateVsumReque
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.OpenViewRequestBody;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.PropagationTaskStatusResponse;
 import tools.vitruv.framework.remote.modules.vsums.usecases.dtos.VsumInfoResponseBody;
+import tools.vitruv.framework.remote.vsumcore.async.PropagationInconsistentException;
+import tools.vitruv.framework.remote.vsumcore.async.PropagationTaskRegistry;
+import tools.vitruv.framework.remote.vsumcore.async.ServerInteractionResultProvider;
 
 /** Park, list, resolve, and block async updates while an inconsistency is open. */
 @IntegrationTest

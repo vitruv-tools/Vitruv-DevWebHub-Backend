@@ -16,6 +16,7 @@ import tools.vitruv.framework.remote.helper.IntegrationTest;
 import tools.vitruv.framework.remote.hubapi.OpenInconsistencyState;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.OpenInconsistency;
 import tools.vitruv.framework.remote.modules.vsums.model.entities.OpenInconsistencyRepo;
+import tools.vitruv.framework.remote.vsumcore.async.PropagationTaskRegistry;
 
 @IntegrationTest
 class InconsistencyCatalogIntegrationTest {
