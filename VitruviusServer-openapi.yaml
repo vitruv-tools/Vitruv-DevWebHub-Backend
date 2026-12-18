@@ -723,7 +723,7 @@ components:
           description: "The selectable model elements, serialized as EMF JSON."
           items:
             type: "object"
-            description: "A root element with its attributes and contents; _id goes into selectedObjectIds of POST /api/v1/views."
+            description: "A root element as EMF JSON; its _id goes into selectedObjectIds of POST /api/v1/views."
             required: ["eClass", "_id"]
             properties:
               eClass:
@@ -758,7 +758,7 @@ components:
 
     UserInteractionAnswer:
       type: "object"
-      description: "A Vitruv UserInteraction as EMF JSON: eClass names the subtype, such as http://vitruv.tools/metamodels/change/interaction/1.0#//ConfirmationUserInteraction, and the subtype's attribute holds the answer."
+      description: "A Vitruv UserInteraction as EMF JSON: eClass names the subtype, such as http://vitruv.tools/metamodels/change/interaction/1.0#//ConfirmationUserInteraction, and the answer is in the subtype's attribute, if it has one."
       required: ["eClass"]
       properties:
         eClass:
@@ -771,16 +771,16 @@ components:
             type: "string"
         confirmed:
           type: "boolean"
-          description: "ConfirmationUserInteraction"
+          description: "Answer of a ConfirmationUserInteraction"
         text:
           type: "string"
-          description: "FreeTextUserInteraction"
+          description: "Answer of a FreeTextUserInteraction"
         selectedIndex:
           type: "integer"
-          description: "MultipleChoiceSingleSelectionUserInteraction"
+          description: "Answer of a MultipleChoiceSingleSelectionUserInteraction"
         selectedIndices:
           type: "array"
-          description: "MultipleChoiceMultiSelectionUserInteraction"
+          description: "Answer of a MultipleChoiceMultiSelectionUserInteraction"
           items:
             type: "integer"
       additionalProperties: true
