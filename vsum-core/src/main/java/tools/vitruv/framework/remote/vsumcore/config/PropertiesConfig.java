@@ -1,9 +1,7 @@
-package tools.vitruv.framework.remote.config;
+package tools.vitruv.framework.remote.vsumcore.config;
 
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
-import tools.vitruv.framework.remote.vsumcore.config.PropagationProperties;
-import tools.vitruv.framework.remote.vsumcore.config.VsumProperties;
 
 /**
  * Configuration class for registering application properties with the Spring context.
