@@ -20,8 +20,8 @@ import org.springframework.test.web.servlet.RequestBuilder;
 import tools.vitruv.change.interaction.ConfirmationUserInteraction;
 import tools.vitruv.change.interaction.InteractionFactory;
 import tools.vitruv.framework.remote.helper.IntegrationTest;
-import tools.vitruv.framework.remote.modules.vsums.async.AsyncTaskStatus;
-import tools.vitruv.framework.remote.modules.vsums.async.PropagationTaskRegistry;
+import tools.vitruv.framework.remote.vsumcore.async.AsyncTaskStatus;
+import tools.vitruv.framework.remote.vsumcore.async.PropagationTaskRegistry;
 
 /**
  * Task endpoints of the Editor. Each response body is compared as a string, so that the task use

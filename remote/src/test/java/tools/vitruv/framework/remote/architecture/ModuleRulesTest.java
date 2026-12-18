@@ -77,7 +77,7 @@ class ModuleRulesTest {
     "tools.vitruv.change..",
     "tools.vitruv.framework.views..",
     "tools.vitruv.framework.vsum..",
-    BASE_PACKAGE + ".modules.vsums.model.wrapper.."
+    BASE_PACKAGE + ".vsumcore.model.wrapper.."
   };
 
   private static final Set<String> USER_TYPES =
