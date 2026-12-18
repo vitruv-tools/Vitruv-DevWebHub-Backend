@@ -18,6 +18,12 @@
 
   <!-- The Editor reaches the core only through core-api and the Hub only through inconsistency-hub-api (spec 006 contracts/module-rules.md). -->
   <dependencies>
+    <!-- annotations for Spring Modulith (spec 006 T085) -->
+    <dependency>
+      <groupId>org.springframework.modulith</groupId>
+      <artifactId>spring-modulith-api</artifactId>
+      <optional>true</optional>
+    </dependency>
     <!-- modules of this backend (spec 006) -->
     <dependency>
       <groupId>${project.groupId}</groupId>
