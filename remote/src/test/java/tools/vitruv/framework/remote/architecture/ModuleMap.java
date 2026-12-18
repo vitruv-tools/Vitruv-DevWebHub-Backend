@@ -49,10 +49,6 @@ enum ModuleMap {
             Arrays.stream(packages).map(name -> BASE_PACKAGE + name).toArray(String[]::new));
   }
 
-  String moduleName() {
-    return moduleName;
-  }
-
   /** The classes of this module. */
   DescribedPredicate<JavaClass> classes() {
     return DescribedPredicate.describe("belong to module " + moduleName, this::contains);
