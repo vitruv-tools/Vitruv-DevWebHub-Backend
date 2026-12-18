@@ -454,7 +454,7 @@ paths:
   /api/v1/tasks/{taskId}/interaction:
     post:
       summary: "POST api/v1/tasks/{taskId}/interaction"
-      description: "Submits the user's response to a pending Vitruv user interaction while the task is in state WAITING_USER_INTERACTION. Request body is a JSON string (EMF JSON for a UserInteraction subtype, e.g. ConfirmationUserInteraction with confirmed set)."
+      description: "Submits the user's response to a pending Vitruv user interaction while the task is in state WAITING_USER_INTERACTION. Request body is the answered UserInteraction as EMF JSON, e.g. a ConfirmationUserInteraction with confirmed set."
       operationId: "submitTaskInteraction"
       parameters:
         - name: "taskId"
@@ -467,8 +467,7 @@ paths:
         content:
           application/json:
             schema:
-              type: "string"
-              description: "Serialized Vitruv UserInteraction response (EMF JSON)"
+              $ref: "#/components/schemas/UserInteractionAnswer"
         required: true
       responses:
         "204":
@@ -659,56 +658,44 @@ components:
       type: "object"
       properties:
         id:
-          type: "string"
+          type: ["string", "null"]
           format: "uuid"
-          nullable: true
         metamodelName:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
         name:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
         description:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
 
     CreateVsumRequestBody:
       type: "object"
       properties:
         metamodelName:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
         name:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
         description:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
 
     UpdateVsumInfoRequestBody:
       type: "object"
       properties:
         name:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
         description:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
 
     OpenViewRequestBody:
       type: "object"
       properties:
         vsumId:
-          type: "string"
+          type: ["string", "null"]
           format: "uuid"
-          nullable: true
         selectorId:
-          type: "string"
+          type: ["string", "null"]
           format: "uuid"
-          nullable: true
         selectedObjectIds:
-          type: "array"
-          nullable: true
+          type: ["array", "null"]
           items:
             type: "string"
             format: "uuid"
@@ -736,6 +723,15 @@ components:
           description: "The selectable model elements, serialized as EMF JSON."
           items:
             type: "object"
+            description: "A root element with its attributes and contents; _id goes into selectedObjectIds of POST /api/v1/views."
+            required: ["eClass", "_id"]
+            properties:
+              eClass:
+                type: "string"
+              _id:
+                type: "string"
+                format: "uuid"
+            additionalProperties: true
 
     OpenViewResponse:
       type: "object"
@@ -760,6 +756,35 @@ components:
           format: "uuid"
           description: "Identifier for polling GET /v1/tasks/{taskId}"
 
+    UserInteractionAnswer:
+      type: "object"
+      description: "A Vitruv UserInteraction as EMF JSON: eClass names the subtype, such as http://vitruv.tools/metamodels/change/interaction/1.0#//ConfirmationUserInteraction, and the subtype's attribute holds the answer."
+      required: ["eClass"]
+      properties:
+        eClass:
+          type: "string"
+        message:
+          type: "string"
+        choices:
+          type: "array"
+          items:
+            type: "string"
+        confirmed:
+          type: "boolean"
+          description: "ConfirmationUserInteraction"
+        text:
+          type: "string"
+          description: "FreeTextUserInteraction"
+        selectedIndex:
+          type: "integer"
+          description: "MultipleChoiceSingleSelectionUserInteraction"
+        selectedIndices:
+          type: "array"
+          description: "MultipleChoiceMultiSelectionUserInteraction"
+          items:
+            type: "integer"
+      additionalProperties: true
+
     AsyncTaskState:
       type: "string"
       enum:
@@ -781,24 +806,19 @@ components:
         state:
           $ref: "#/components/schemas/AsyncTaskState"
         createdAt:
-          type: "string"
+          type: ["string", "null"]
           format: "date-time"
-          nullable: true
         completedAt:
-          type: "string"
+          type: ["string", "null"]
           format: "date-time"
-          nullable: true
         error:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
         interaction:
-          type: "object"
-          nullable: true
+          type: ["object", "null"]
           description: "Pending Vitruv user interaction (EMF JSON) when state is WAITING_USER_INTERACTION"
           additionalProperties: true
         result:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
           description: "Encoded resource set as a JSON string when state is COMPLETED; parse separately"
 
     OpenInconsistencyResponse:
@@ -817,17 +837,14 @@ components:
           type: "string"
           format: "uuid"
         vsumName:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
         metamodelName:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
           description: "VSUM metamodel (e.g. SystemRootVsum, AmaltheaAscet) for hub model filter"
         title:
           type: "string"
         message:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
         interaction:
           type: "object"
           additionalProperties: true
@@ -838,18 +855,14 @@ components:
           type: "string"
           format: "date-time"
         resolvedAt:
-          type: "string"
+          type: ["string", "null"]
           format: "date-time"
-          nullable: true
         resolvedBy:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
         resolutionChoice:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
         resolutionComment:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
         involvedMetamodels:
           type: "array"
           description: "Ecore package names involved in this inconsistency, such as amalthea and ascet."
@@ -865,16 +878,14 @@ components:
         choice:
           type: "string"
         comment:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
 
     CreateInconsistencyCommentRequest:
       type: "object"
       required: ["body"]
       properties:
         author:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
         body:
           type: "string"
 
@@ -927,20 +938,17 @@ components:
           type: "string"
           format: "uuid"
         vsumId:
-          type: "string"
+          type: ["string", "null"]
           format: "uuid"
-          nullable: true
         viewTypeName:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
         selectedObjectEClassNames:
           type: "array"
           items:
             type: "string"
         timestamp:
-          type: "string"
+          type: ["string", "null"]
           format: "date-time"
-          nullable: true
         resourceSetLength:
           type: "integer"
 
@@ -954,17 +962,13 @@ components:
           type: "string"
           format: "uuid"
         vsumName:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
         metamodelName:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
         viewTypeName:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
         note:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
         elements:
           type: "array"
           items:
@@ -983,8 +987,7 @@ components:
               role:
                 type: "string"
               parentId:
-                type: "string"
-                nullable: true
+                type: ["string", "null"]
         correspondences:
           type: "array"
           items:
@@ -1009,21 +1012,16 @@ components:
           type: "string"
           format: "uuid"
         vsumName:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
         metamodelName:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
         viewTypeName:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
         snapshotTimestamp:
-          type: "string"
+          type: ["string", "null"]
           format: "date-time"
-          nullable: true
         note:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
         encodedResourceSet:
           type: "string"
           description: "JSON array of view resources (same format as POST /v1/views resourceSet)"
@@ -1035,11 +1033,9 @@ components:
         username:
           type: "string"
         displayName:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
         email:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
 
     UpdateMetamodelsRequest:
       type: "object"
@@ -1067,27 +1063,22 @@ components:
         username:
           type: "string"
         displayName:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
         email:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
           description: "Omitted from GET /api/v1/users."
         createdAt:
-          type: "string"
+          type: ["string", "null"]
           format: "date-time"
-          nullable: true
         lastLoginAt:
-          type: "string"
+          type: ["string", "null"]
           format: "date-time"
-          nullable: true
         metamodels:
           type: "array"
           description: "Ecore package names this user knows. Empty in GET /api/v1/users."
           items:
             type: "string"
         profileToken:
-          type: "string"
-          nullable: true
+          type: ["string", "null"]
           description: "Returned by sign-in when the caller is allowed to act as this user. Send it as X-Profile-Token afterwards."
 
