@@ -121,7 +121,11 @@ public final class OpenApiResponseSchema {
       return;
     }
     List<?> types = declared instanceof List<?> names ? names : List.of(declared);
+    List<?> values = list(schema.get("enum"));
     if (node.isNull() && types.contains("null")) {
+      if (!values.isEmpty() && !values.contains(null)) {
+        violations.add(at + ": null is not one of " + values);
+      }
       return;
     }
     List<?> nonNull = types.stream().filter(name -> !"null".equals(name)).toList();
@@ -142,9 +146,8 @@ public final class OpenApiResponseSchema {
       case "boolean" -> expect(node.isBoolean(), "a boolean", node, at, violations);
       default -> throw new IllegalArgumentException(at + ": unsupported type " + type);
     }
-    List<?> values = list(schema.get("enum"));
     if (!values.isEmpty()
-        && values.stream().noneMatch(value -> value.toString().equals(node.asText()))) {
+        && values.stream().noneMatch(value -> String.valueOf(value).equals(node.asText()))) {
       violations.add(at + ": " + node + " is not one of " + values);
     }
   }
