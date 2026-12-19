@@ -40,7 +40,7 @@ class CommentMentionsControllerTest {
   @DynamicPropertySource
   static void pointCatalogAtTestProviders(DynamicPropertyRegistry registry) {
     Path fromModule = Path.of("src/test/resources/vsum-providers");
-    Path fromBackendRoot = Path.of("remote/src/test/resources/vsum-providers");
+    Path fromBackendRoot = Path.of("app-devwebhub/src/test/resources/vsum-providers");
     Path providers = Files.isDirectory(fromModule) ? fromModule : fromBackendRoot;
     registry.add("app.vsums.vsum-providers-dir", providers.toAbsolutePath()::toString);
   }

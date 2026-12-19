@@ -11,10 +11,10 @@
     <version>4.0.2-SNAPSHOT</version>
   </parent>
 
-  <artifactId>tools.vitruv.devWebHub.backend.remote</artifactId>
+  <artifactId>tools.vitruv.devWebHub.backend.app-devwebhub</artifactId>
 
-  <name>Vitruv V-SUM remote definition</name>
-  <description>The package for the V-SUM remote definitions</description>
+  <name>Vitruv DevWebHub application</name>
+  <description>Assembles the modules of the backend into the deployable Spring Boot application.</description>
 
   <dependencies>
     <!-- modules of this backend (spec 006) -->

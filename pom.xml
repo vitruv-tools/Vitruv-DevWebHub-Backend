@@ -44,7 +44,7 @@
     <module>feature-inconsistency-hub</module>
     <module>vsum-core</module>
     <module>feature-editor</module>
-    <module>remote</module>
+    <module>app-devwebhub</module>
     <module>p2wrappers</module>
     <module>VsumProvider</module>
   </modules>
