@@ -26,18 +26,19 @@ class ModuleDiagramsTest {
   }
 
   /**
-   * The repository: the working directory (Maven runs the tests in {@code remote}) or its parent,
-   * whichever holds both docs/modules.md and remote/pom.xml.
+   * The repository: the working directory (Maven runs the tests in {@code app-devwebhub}) or its
+   * parent, whichever holds both docs/modules.md and app-devwebhub/pom.xml.
    */
   private static Path repositoryRoot() {
     Path workingDirectory = Path.of("").toAbsolutePath();
     for (Path candidate : new Path[] {workingDirectory, workingDirectory.getParent()}) {
       if (candidate != null
           && Files.exists(candidate.resolve("docs/modules.md"))
-          && Files.exists(candidate.resolve("remote/pom.xml"))) {
+          && Files.exists(candidate.resolve("app-devwebhub/pom.xml"))) {
         return candidate;
       }
     }
-    throw new IllegalStateException("not in the repository or its remote: " + workingDirectory);
+    throw new IllegalStateException(
+        "not in the repository or its module app-devwebhub: " + workingDirectory);
   }
 }

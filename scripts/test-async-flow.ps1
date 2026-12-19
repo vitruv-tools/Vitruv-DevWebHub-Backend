@@ -111,7 +111,7 @@ $r = Invoke-Api -Method POST -Uri "$base/v1/views/$viewId/apply-update/async"
 Assert-Status "Step 5 (async start)" $r 202
 if ($r.Body -like "*No static resource*apply-update/async*") {
     Write-Host "`nHINT: The running server JAR does not include the async endpoint." -ForegroundColor Yellow
-    Write-Host "      Rebuild and restart: mvn clean package, then java -jar target/VitruviusServer-0.0.1-SNAPSHOT.jar"
+    Write-Host "      Rebuild and restart: mvn clean package, then java -jar (Get-Item app-devwebhub/target/tools.vitruv.devWebHub.backend.app-devwebhub-*.jar).FullName"
     exit 1
 }
 $taskId = (Parse-Json "Step 5" $r.Body).taskId

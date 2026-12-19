@@ -114,7 +114,7 @@ class MetamodelQueriesImplTest {
     Path fromModule = Path.of("src/test/resources/vsum-providers");
     return Files.isDirectory(fromModule)
         ? fromModule
-        : Path.of("remote/src/test/resources/vsum-providers");
+        : Path.of("app-devwebhub/src/test/resources/vsum-providers");
   }
 
   private static void writeEcore(Path providers, String provider, String file, String packageName)

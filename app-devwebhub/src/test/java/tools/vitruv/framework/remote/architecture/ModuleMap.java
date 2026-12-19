@@ -23,7 +23,7 @@ enum ModuleMap {
   FEATURE_INCONSISTENCY_HUB("feature-inconsistency-hub", ".hub.."),
   FEATURE_EDITOR("feature-editor", ".editor.."),
   /** The assembly; it may depend on every module. */
-  REMOTE("remote", "", ".architecture", ".config", ".helper");
+  APP_DEVWEBHUB("app-devwebhub", "", ".architecture", ".config", ".helper");
 
   static final String BASE_PACKAGE = "tools.vitruv.framework.remote";
   private static final String INTEGRATION_TEST = BASE_PACKAGE + ".helper.IntegrationTest";
@@ -58,7 +58,7 @@ enum ModuleMap {
     JavaClass topLevel = topLevel(javaClass);
     if (topLevel.isAnnotatedWith(INTEGRATION_TEST)
         || ASSEMBLY_TESTS.contains(topLevel.getName())) {
-      return this == REMOTE;
+      return this == APP_DEVWEBHUB;
     }
     return inPackages.test(topLevel);
   }

@@ -36,7 +36,7 @@ Clients can propagate committed view changes **asynchronously** instead of block
 
    ```bash
    export $(grep -v '^#' local.env | xargs)
-   java -jar target/VitruviusServer-0.0.1-SNAPSHOT.jar
+   java -jar app-devwebhub/target/tools.vitruv.devWebHub.backend.app-devwebhub-*.jar
    ```
 
    **Windows PowerShell:**
@@ -46,7 +46,7 @@ Clients can propagate committed view changes **asynchronously** instead of block
    $env:SPRING_DATASOURCE_PASSWORD = "password"
    $env:SPRING_DATASOURCE_HOST = "localhost:5432"
    $env:LOGS_PATH = "./logs/vitruvius-server.log"
-   java -jar target/VitruviusServer-0.0.1-SNAPSHOT.jar
+   java -jar (Get-Item app-devwebhub/target/tools.vitruv.devWebHub.backend.app-devwebhub-*.jar).FullName
    ```
 
    Server base URL: `http://localhost:8000/api`

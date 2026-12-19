@@ -61,7 +61,7 @@
     </dependency>
     <dependency>
       <groupId>${project.groupId}</groupId>
-      <artifactId>tools.vitruv.devWebHub.backend.remote</artifactId>
+      <artifactId>tools.vitruv.devWebHub.backend.app-devwebhub</artifactId>
       <version>${project.version}</version>
     </dependency>
     <dependency>
