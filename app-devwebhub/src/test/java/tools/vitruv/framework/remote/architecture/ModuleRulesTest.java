@@ -2,10 +2,10 @@ package tools.vitruv.framework.remote.architecture;
 
 import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static tools.vitruv.framework.remote.architecture.ModuleMap.APP_DEVWEBHUB;
 import static tools.vitruv.framework.remote.architecture.ModuleMap.BASE_PACKAGE;
 import static tools.vitruv.framework.remote.architecture.ModuleMap.CORE_API;
 import static tools.vitruv.framework.remote.architecture.ModuleMap.PLATFORM_COMMONS;
-import static tools.vitruv.framework.remote.architecture.ModuleMap.REMOTE;
 import static tools.vitruv.framework.remote.architecture.ModuleMap.modulesOf;
 import static tools.vitruv.framework.remote.architecture.ModuleMap.topLevel;
 
@@ -32,7 +32,7 @@ import java.util.List;
  *
  * <p>The rules here check test classes like main classes; the {@code @IntegrationTest} suites
  * belong to the assembly. They see the main classes of all modules but only the test classes of
- * {@code remote}: the test classes of the other modules are not on this classpath.
+ * {@code app-devwebhub}: the test classes of the other modules are not on this classpath.
  */
 @AnalyzeClasses(packages = BASE_PACKAGE)
 class ModuleRulesTest {
@@ -68,7 +68,7 @@ class ModuleRulesTest {
   @ArchTest
   static final ArchRule entitiesOnlyAccessedByOwningModule =
       classes()
-          .that(not(REMOTE.classes()))
+          .that(not(APP_DEVWEBHUB.classes()))
           .and()
           .resideInAPackage(BASE_PACKAGE + "..")
           .should(accessEntitiesOnlyOfTheirOwnModule())

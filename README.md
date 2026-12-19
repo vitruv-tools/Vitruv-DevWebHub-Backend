@@ -52,7 +52,7 @@ API base: `http://localhost:8000/api`
 - Backup: `.\scripts\backup-vsum-data.ps1`
 
 Providers live in `vsum-providers/` (JAR + `lib/` + `ecore-models/`).  
-Tests use `./remote/src/test/resources/vsum-providers/`.
+Tests use `./app-devwebhub/src/test/resources/vsum-providers/`.
 
 ## Tests
 

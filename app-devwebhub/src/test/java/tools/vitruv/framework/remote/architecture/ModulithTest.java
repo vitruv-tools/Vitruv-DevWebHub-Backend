@@ -40,7 +40,7 @@ class ModulithTest {
             "identity",
             "hub",
             "editor",
-            // the configuration of the assembly remote; it declares no allowed dependencies
+            // the configuration of the assembly app-devwebhub; it declares no allowed dependencies
             "config");
   }
 }
