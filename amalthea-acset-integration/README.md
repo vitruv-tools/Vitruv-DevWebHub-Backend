@@ -57,7 +57,7 @@ Requires the **async-propagation** branch (async Update + user-interaction modal
 2. Server (from `VitruviusServer/`):
    - Set env from `local.env` (`SPRING_DATASOURCE_*`, `LOGS_PATH`)
    - `mvn clean package -DskipTests`
-   - `java -jar target/VitruviusServer-0.0.1-SNAPSHOT.jar`
+   - `java -jar app-devwebhub/target/tools.vitruv.devWebHub.backend.app-devwebhub-<version>.jar` (`<version>` from `pom.xml`)
 3. Frontend: `cd vitruvapp-web && npm install && npm run dev`
 
 Create a VSUM with metamodel **AmaltheaAscet**, open a view selecting **ComponentContainer** and **AscetModule**, edit, **Update**.

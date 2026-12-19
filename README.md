@@ -29,7 +29,7 @@ docker compose -f services/VitruviusServer-local/docker-compose.yml up -d
 .\scripts\ensure-test-db.ps1
 mvn clean package
 # set SPRING_DATASOURCE_* and LOGS_PATH from local.env
-java -jar target/VitruviusServer-0.0.1-SNAPSHOT.jar
+java -jar (Get-Item app-devwebhub/target/tools.vitruv.devWebHub.backend.app-devwebhub-*.jar).FullName
 ```
 
 ```bash
@@ -39,7 +39,7 @@ docker compose -f services/VitruviusServer-local/docker-compose.yml up -d
 bash scripts/ensure-test-db.sh
 mvn clean package
 # export vars from local.env
-java -jar target/VitruviusServer-0.0.1-SNAPSHOT.jar
+java -jar app-devwebhub/target/tools.vitruv.devWebHub.backend.app-devwebhub-*.jar
 ```
 
 API base: `http://localhost:8000/api`
