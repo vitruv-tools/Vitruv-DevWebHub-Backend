@@ -25,7 +25,12 @@ Packages are relative to `tools.vitruv.framework.remote`. `platform-realtime` an
 
 ## Adding a module
 
-A new module gets its own direct sub-package of `tools.vitruv.framework.remote`, a `package-info.java` with `@ApplicationModule(allowedDependencies = …)` (write `"coreapi :: **"` to allow a module's base package and all its named interfaces), an entry in `ModuleMap` and in `ModulithTest.modulesAreTheKnownOnes`. Its Maven module declares `spring-modulith-api` as an optional dependency (for the annotations) and goes into the `<modules>` of `pom.xml`, into the dependencies of `app-devwebhub/pom.xml` and into the dependencies of [`coverage-report/pom.xml`](../coverage-report/pom.xml). Sonar reads the aggregate report of `coverage-report` (profile `coverage`) and each module's own report. JaCoCo's `report-aggregate` reads only direct dependencies: without the entry, the new module's classes get the coverage of its own tests only, not of tests in other modules (spec 006 decision 71).
+A new module needs these changes:
+
+- Package: its own direct sub-package of `tools.vitruv.framework.remote` with a `package-info.java` that declares `@ApplicationModule(allowedDependencies = …)` (write `"coreapi :: **"` to allow a module's base package and all its named interfaces).
+- Its `pom.xml`: `spring-modulith-api` as an optional dependency (for the annotations), the modules it uses, and the Spring artifacts its own classes need, e.g. `spring-context` for `@Component`. The API modules bring no Spring dependency.
+- Build: the Maven module goes into the `<modules>` of [`pom.xml`](../pom.xml), into the dependencies of [`app-devwebhub/pom.xml`](../app-devwebhub/pom.xml) and into the dependencies of [`coverage-report/pom.xml`](../coverage-report/pom.xml). Sonar reads the aggregate report of `coverage-report` (profile `coverage`) and each module's own report. JaCoCo's `report-aggregate` reads only direct dependencies: without the entry, the new module's classes get the coverage of its own tests only, not of tests in other modules (spec 006 decision 71).
+- Checks and docs: an entry in `ModuleMap` and in `ModulithTest.modulesAreTheKnownOnes`, and a row in the [module table](#modules). Run `ModuleDiagramsTest` and commit the changed `docs/modules/components.puml` and the new `docs/modules/module-<package>.puml`.
 
 ## Joint spec requirements by module
 
